@@ -1,62 +1,62 @@
 {
   "running": true,
-  "startedAt": "2026-11-28T17:56:12.181Z",
+  "startedAt": "2026-11-28T18:26:30.254Z",
   "workers": {
     "map": {
       "runCount": 0,
       "successCount": 0,
       "failureCount": 0,
       "averageDurationMs": 0,
-      "isRunning": false,
-      "nextRun": "2026-11-28T17:56:12.181Z"
+      "nextRun": "2026-11-28T18:26:30.254Z",
+      "isRunning": false
     },
     "audit": {
       "runCount": 0,
       "successCount": 0,
       "failureCount": 0,
       "averageDurationMs": 0,
-      "isRunning": false,
-      "nextRun": "2026-11-28T17:58:12.181Z"
+      "nextRun": "2026-11-28T18:28:30.254Z",
+      "isRunning": false
     },
     "optimize": {
       "runCount": 0,
       "successCount": 0,
       "failureCount": 0,
       "averageDurationMs": 0,
-      "isRunning": false,
-      "nextRun": "2026-11-28T18:00:12.181Z"
+      "nextRun": "2026-11-28T18:30:30.255Z",
+      "isRunning": false
     },
     "consolidate": {
       "runCount": 0,
       "successCount": 0,
       "failureCount": 0,
       "averageDurationMs": 0,
-      "isRunning": false,
-      "nextRun": "2026-11-28T18:02:12.181Z"
+      "nextRun": "2026-11-28T18:32:30.255Z",
+      "isRunning": false
     },
     "testgaps": {
       "runCount": 0,
       "successCount": 0,
       "failureCount": 0,
       "averageDurationMs": 0,
-      "isRunning": false,
-      "nextRun": "2026-11-28T18:04:12.182Z"
+      "nextRun": "2026-11-28T18:34:30.255Z",
+      "isRunning": false
     },
     "backup": {
       "runCount": 0,
       "successCount": 0,
       "failureCount": 0,
       "averageDurationMs": 0,
-      "isRunning": false,
-      "nextRun": "2026-11-28T18:06:12.182Z"
+      "nextRun": "2026-11-28T18:36:30.255Z",
+      "isRunning": false
     },
     "harness": {
       "runCount": 0,
       "successCount": 0,
       "failureCount": 0,
       "averageDurationMs": 0,
-      "isRunning": false,
-      "nextRun": "2026-11-28T18:08:12.182Z"
+      "nextRun": "2026-11-28T18:38:30.255Z",
+      "isRunning": false
     },
     "predict": {
       "runCount": 0,
@@ -161,5 +161,5 @@
       }
     ]
   },
-  "savedAt": "2026-11-28T17:56:12.182Z"
+  "savedAt": "2026-11-28T18:26:30.256Z"
 }

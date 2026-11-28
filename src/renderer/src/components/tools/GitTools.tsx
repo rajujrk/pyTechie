@@ -2,7 +2,7 @@ import { FileDiff, GitBranch, GitCommitHorizontal, RefreshCw, RotateCcw, Sparkle
 import { useEffect, useState } from 'react'
 import { basename, dirname, invoke, joinPath } from '../../api'
 import { commitMessage } from '../../services/ai'
-import { openFile, saveAll } from '../../services/editor'
+import { openFile, openVirtualTab, saveAll } from '../../services/editor'
 import * as git from '../../services/git'
 import { errorText, notify, useStore } from '../../store'
 import { Empty, FileIcon, PanelHead, showMenu } from '../common'
@@ -18,7 +18,10 @@ export function CommitView(): JSX.Element {
   const [aiBusy, setAiBusy] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const changes = g.files.filter((f) => f.index !== '?')
+  // unmerged paths (UU, AA, DD, AU, UA, DU, UD) after a merge / rebase / cherry-pick / stash apply
+  const isConflict = (f: { index: string; worktree: string }): boolean => f.index === 'U' || f.worktree === 'U' || (f.index === f.worktree && (f.index === 'A' || f.index === 'D'))
+  const conflicts = g.files.filter(isConflict)
+  const changes = g.files.filter((f) => f.index !== '?' && !isConflict(f))
   const unversioned = g.files.filter((f) => f.index === '?')
   useEffect(() => {
     setChecked((prev) => {
@@ -110,6 +113,19 @@ export function CommitView(): JSX.Element {
         <button className="icon-btn sm" title="Push" onClick={() => void git.push()}><Upload size={13} /></button>
       </PanelHead>
       <div className="panel-body tree">
+        {conflicts.length > 0 && (
+          <>
+            <div className="section-title row merge-section">Merge Conflicts <span className="badge warn">{conflicts.length}</span></div>
+            {conflicts.map((f) => (
+              <div key={f.path} className="tree-row git-conflict" style={{ paddingLeft: 12 }} title={`Conflict: ${f.path}`} onClick={() => openVirtualTab('merge', `Merge ${basename(f.path)}`, { path: joinPath(root, f.path) }, `merge:${f.path}`)}>
+                <FileIcon path={f.path} />
+                <span className="name">{basename(f.path)}</span>
+                <span className="meta">{dirname(f.path) === f.path ? '' : dirname(f.path)}</span>
+                <button className="btn small" onClick={(e) => (e.stopPropagation(), openVirtualTab('merge', `Merge ${basename(f.path)}`, { path: joinPath(root, f.path) }, `merge:${f.path}`))}>Resolve…</button>
+              </div>
+            ))}
+          </>
+        )}
         <div className="section-title row">
           <input type="checkbox" checked={changes.length > 0 && changes.every((f) => checked.has(f.path))} onChange={(e) => setChecked(e.target.checked ? new Set([...checked, ...changes.map((f) => f.path)]) : new Set([...checked].filter((p) => !changes.some((f) => f.path === p))))} />
           Changes <span className="badge">{changes.length}</span>

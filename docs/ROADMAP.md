@@ -136,3 +136,19 @@ unit tests.
   - Structure: Show Inherited.
   - Jupyter server connect (REST + kernel channels, messaging v5). The data viewer (paged table) still
     needs a local kernel; remote variables show their repr.
+
+## Phase 4 — in progress (remaining gaps from the REA module inventory)
+
+Areas the study's feature-surface table lists for PyCharm 2026.3 that PyTechie does not cover yet:
+- **VCS** (`vcs-git`, commit modal): merge-conflict resolver (yours / result / theirs with per-chunk
+  accept), stash (stash, unstash: apply / pop / drop, stash diff), changelists (named groups of
+  changes, move between lists, commit one list).
+- **Type checking** (`pyright`, `pyrefly`, `ty` code-insight modules): a type checker's diagnostics
+  in the editor and Problems.
+- **Jupyter** (`jupyter.convert`, `jupyter.diff`): export notebooks (HTML, Python script, Markdown),
+  cell-level notebook diff.
+- **Tooling** (`dotenv`, `mermaid`): `.env` files for run configurations, Mermaid diagrams in
+  Markdown preview.
+- **Environments** (poetry, pipenv, hatch): discover and create those environments.
+- **Remote Host / File Transfer** (deployment): browse a server over SFTP, upload / download.
+

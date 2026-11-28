@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Columns2, FileDiff, Rows2, X, ZoomIn, ZoomOut, Check, CircleAlert, TriangleAlert, SquareTerminal, Table2 } from 'lucide-react'
+import { MergeView } from './MergeView'
 import { useEffect, useRef, useState } from 'react'
 import { lineChanges } from '../../../shared/parse'
 import { basename, invoke, relPath } from '../api'
@@ -599,6 +600,7 @@ export function EditorArea(): JSX.Element {
             </div>
           ))}
         {active?.kind === 'diff' && <DiffView key={active.id} tab={active} />}
+        {active?.kind === 'merge' && <MergeView key={active.id} tab={active} />}
         {active?.kind === 'image' && <ImageView key={active.id} path={active.path} />}
         {active?.kind === 'table' && <TableView key={active.id} tab={active} />}
         {active?.kind === 'plugin' && <PluginViewer key={active.id} tab={active} />}

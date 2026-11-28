@@ -10,3 +10,44 @@
 [2026-11-28T17:56:12.199Z] [INFO] Daemon started (PID: 22153, CPUs: 8, workers: 7, maxCpuLoad: 6.4, minFreeMemoryPercent: 5%)
 [2026-11-28T17:56:12.201Z] [INFO] Worker map deferred: Memory too low: 0.6% free
 [2026-11-28T17:58:12.189Z] [INFO] Worker audit deferred: CPU load too high: 7.87
+[2026-11-28T18:00:12.188Z] [INFO] Worker optimize deferred: Memory too low: 0.6% free
+[2026-11-28T18:02:12.185Z] [INFO] Worker consolidate deferred: Memory too low: 0.6% free
+[2026-11-28T18:04:12.185Z] [INFO] Worker testgaps deferred: Memory too low: 0.6% free
+[2026-11-28T18:06:12.188Z] [INFO] Worker backup deferred: CPU load too high: 15.35
+[2026-11-28T18:08:12.190Z] [INFO] Worker harness deferred: CPU load too high: 7.07
+[2026-11-28T18:08:12.201Z] [INFO] Worker audit deferred: CPU load too high: 7.07
+[2026-11-28T18:11:12.209Z] [INFO] Worker map deferred: Memory too low: 0.6% free
+[2026-11-28T18:15:12.204Z] [INFO] Worker optimize deferred: Memory too low: 0.6% free
+[2026-11-28T18:18:12.209Z] [INFO] Worker audit deferred: CPU load too high: 17.80
+[2026-11-28T18:24:12.196Z] [INFO] Worker testgaps deferred: CPU load too high: 8.00
+[2026-11-28T18:26:12.218Z] [INFO] Worker map deferred: CPU load too high: 8.77
+[2026-11-28T18:26:12.268Z] [INFO] Daemon self-shutdown: idle for 1800s (no worker activity)
+[2026-11-28T18:26:12.277Z] [INFO] Stopped worker: map
+[2026-11-28T18:26:12.278Z] [INFO] Stopped worker: audit
+[2026-11-28T18:26:12.279Z] [INFO] Stopped worker: optimize
+[2026-11-28T18:26:12.279Z] [INFO] Stopped worker: consolidate
+[2026-11-28T18:26:12.279Z] [INFO] Stopped worker: testgaps
+[2026-11-28T18:26:12.279Z] [INFO] Stopped worker: backup
+[2026-11-28T18:26:12.279Z] [INFO] Stopped worker: harness
+[2026-11-28T18:26:12.294Z] [INFO] Daemon stopped
+[2026-11-28T18:26:30.253Z] [INFO] AI workers disabled (default) - all workers run local-only. Enable with `daemon start --headless`, daemon.aiWorkers.enabled=true in ~/.claude-flow/config.json (a project config cannot enable it), or RUFLO_DAEMON_AI_WORKERS=1 (#2661)
+[2026-11-28T18:26:30.254Z] [INFO] Scheduled map (interval: 900s, first run in 0s)
+[2026-11-28T18:26:30.254Z] [INFO] Scheduled audit (interval: 600s, first run in 120s)
+[2026-11-28T18:26:30.255Z] [INFO] Scheduled optimize (interval: 900s, first run in 240s)
+[2026-11-28T18:26:30.255Z] [INFO] Scheduled consolidate (interval: 1800s, first run in 360s)
+[2026-11-28T18:26:30.255Z] [INFO] Scheduled testgaps (interval: 1200s, first run in 480s)
+[2026-11-28T18:26:30.255Z] [INFO] Scheduled backup (interval: 86400s, first run in 600s)
+[2026-11-28T18:26:30.255Z] [INFO] Scheduled harness (interval: 21600s, first run in 720s)
+[2026-11-28T18:26:30.256Z] [INFO] Lifecycle monitor active (workspace-removal, ttl=43200s, idle=1800s)
+[2026-11-28T18:26:30.265Z] [INFO] Daemon started (PID: 93527, CPUs: 8, workers: 7, maxCpuLoad: 6.4, minFreeMemoryPercent: 5%)
+[2026-11-28T18:26:30.266Z] [INFO] Worker map deferred: CPU load too high: 8.02
+[2026-11-28T18:28:30.257Z] [INFO] Worker audit deferred: CPU load too high: 18.72
+[2026-11-28T18:30:30.260Z] [INFO] Worker optimize deferred: CPU load too high: 20.25
+[2026-11-28T18:32:30.260Z] [INFO] Worker consolidate deferred: CPU load too high: 52.80
+[2026-11-28T18:34:30.260Z] [INFO] Worker testgaps deferred: CPU load too high: 55.29
+[2026-11-28T18:36:30.263Z] [INFO] Worker backup deferred: CPU load too high: 28.84
+[2026-11-28T18:38:30.265Z] [INFO] Worker harness deferred: CPU load too high: 10.10
+[2026-11-28T18:38:30.270Z] [INFO] Worker audit deferred: CPU load too high: 10.10
+[2026-11-28T18:41:30.274Z] [INFO] Worker map deferred: CPU load too high: 9.43
+[2026-11-28T18:45:30.281Z] [INFO] Worker optimize deferred: Memory too low: 0.6% free
+[2026-11-28T18:48:30.283Z] [INFO] Worker audit deferred: Memory too low: 0.6% free

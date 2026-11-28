@@ -4,7 +4,7 @@ import type { CoverageFile } from '../../shared/parse'
 import type { Diagnostic, GitStatus, Interpreter, ProjectConfig, RunConfig, Settings, TestCaseResult } from '../../shared/types'
 import { uid } from './api'
 
-export type TabKind = 'code' | 'notebook' | 'diff' | 'table' | 'image' | 'plugin' | 'markdown' | 'dbconsole' | 'dbtable'
+export type TabKind = 'code' | 'notebook' | 'diff' | 'table' | 'image' | 'plugin' | 'markdown' | 'dbconsole' | 'dbtable' | 'merge'
 export interface Tab {
   id: string
   path: string

@@ -89,6 +89,25 @@ export const handlers = {
     }
   },
   'git:stage': (_e: IpcMainInvokeEvent, root: string, paths: string[]) => git(root, ['add', '--', ...paths]),
+  /** stashes, newest first: { ref: 'stash@{0}', message, time (ms), branch } */
+  'git:stashList': async (_e: IpcMainInvokeEvent, root: string) => {
+    const out = await git(root, ['stash', 'list', '--format=%gd%x1f%gs%x1f%ct']).catch(() => '')
+    return out.split('\n').filter(Boolean).map((l) => {
+      const [ref, subject, ct] = l.split('\x1f')
+      // "On main: message" / "WIP on main: abc123 subject"
+      const m = /^(?:WIP on|On) ([^:]+): (.*)$/.exec(subject)
+      return { ref, message: m ? m[2] : subject, branch: m ? m[1] : '', time: Number(ct) * 1000 }
+    })
+  },
+  /** files in a stash, including its untracked part */
+  'git:stashFiles': async (_e: IpcMainInvokeEvent, root: string, ref: string) => {
+    if (!/^stash@\{\d+\}$/.test(ref)) throw new Error(`Not a stash: ${ref}`)
+    const out = await git(root, ['stash', 'show', '--name-status', '--include-untracked', ref]).catch(() => git(root, ['stash', 'show', '--name-status', ref]))
+    return out.split('\n').filter(Boolean).map((l) => {
+      const [status, ...rest] = l.split('\t')
+      return { status: status[0], path: rest[rest.length - 1] }
+    })
+  },
   'git:unstage': (_e: IpcMainInvokeEvent, root: string, paths: string[]) => git(root, ['reset', '-q', 'HEAD', '--', ...paths]).catch(() => git(root, ['rm', '--cached', '-q', '--', ...paths])),
   'git:discard': async (_e: IpcMainInvokeEvent, root: string, paths: string[], untracked: string[]) => {
     if (paths.length) await git(root, ['checkout', '--', ...paths])

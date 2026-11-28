@@ -94,7 +94,8 @@ export const hasSecret = (key: string): boolean => !!getSecret(key)
 // --- per-project config: <name>.pml (YAML, shared) + .pytechie/workspace.json (open tabs, per user) ----
 const workspaceFile = (root: string): string => join(root, '.pytechie', 'workspace.json')
 
-function saveWorkspace(root: string, ws: { openTabs?: string[] }): void {
+type Workspace = Pick<ProjectConfig, 'openTabs' | 'changelists' | 'activeChangelist'>
+function saveWorkspace(root: string, ws: Workspace): void {
   const dir = join(root, '.pytechie')
   mkdirSync(dir, { recursive: true })
   const gi = join(dir, '.gitignore')
@@ -121,13 +122,14 @@ export function loadProject(root: string): ProjectConfig {
     }
   }
   const { pytechie: _v, name: _n, dataSources: _d, ...cfg } = doc
-  const ws = readJson<{ openTabs?: string[] }>(workspaceFile(root), {})
-  return { runConfigs: [], breakpoints: {}, bookmarks: [], ...(cfg as Partial<ProjectConfig>), openTabs: ws.openTabs, ...(error ? { fileError: error } : {}) }
+  const ws = readJson<Workspace>(workspaceFile(root), {})
+  return { runConfigs: [], breakpoints: {}, bookmarks: [], ...(cfg as Partial<ProjectConfig>), ...ws, ...(error ? { fileError: error } : {}) }
 }
 
 export function saveProject(root: string, cfg: ProjectConfig): ProjectConfig {
-  const { openTabs, fileError: _e, ...rest } = cfg
-  if (openTabs) saveWorkspace(root, { openTabs })
+  // per-user state stays out of the shared project file
+  const { openTabs, changelists, activeChangelist, fileError: _e, ...rest } = cfg
+  saveWorkspace(root, { openTabs, changelists, activeChangelist })
   // the config replaces every setting key (a cleared setting must disappear); data sources stay
   const { dataSources } = readPml(root).doc
   writePml(root, { ...rest, ...(dataSources ? { dataSources } : {}) })

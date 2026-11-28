@@ -96,6 +96,9 @@ export interface ProjectConfig {
   excluded?: string[]
   /** set on load when the .pml file is not valid YAML (never saved) */
   fileError?: string
+  /** per-user (kept in .pytechie/workspace.json): named groups of changed files (project-relative) */
+  changelists?: Array<{ name: string; files: string[] }>
+  activeChangelist?: string
 }
 
 export interface Interpreter {

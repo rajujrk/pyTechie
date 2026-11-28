@@ -540,3 +540,14 @@ input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; m
 .tree-row.inherited-member .name { color: var(--text-faint); font-style: italic; }
 .bp-glyph.dep::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; border: 1.5px dashed var(--panel); }
 .var-mark { margin-left: 4px; font-size: 10.5px; }
+
+/* ---------- Merge conflicts ---------- */
+.merge-panes { display: grid; grid-template-columns: 1fr 1fr 1fr; min-height: 0; }
+.merge-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); }
+.merge-pane:first-child { border-left: none; }
+.merge-pane-title { padding: 4px 10px; font-size: 12px; border-bottom: 1px solid var(--border); }
+.merge-pane-body { flex: 1; min-height: 0; }
+.merge-conflicts { max-height: 30%; overflow: auto; border-bottom: 1px solid var(--border); }
+.merge-conflict-row { padding: 3px 10px; gap: 6px; font-size: 12px; }
+.merge-conflict-line { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.tree-row.git-conflict .name { color: var(--danger); }
