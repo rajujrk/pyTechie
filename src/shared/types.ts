@@ -46,6 +46,8 @@ export interface LineBreakpoint {
   logMessage?: string
   hitCondition?: string
   enabled?: boolean
+  /** dependent breakpoint: stays inactive until this breakpoint is hit in the debug session */
+  dependsOn?: { path: string; line: number }
 }
 
 /** Runs before a configuration starts; a failing task cancels the launch. */

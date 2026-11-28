@@ -65,5 +65,17 @@ class HelperTest(unittest.TestCase):
             self.assertEqual(list(changes.values())[0], "total = 1\nprint(total)\n")
 
 
+    @unittest.skipIf(h.jedi is None, "jedi not installed")
+    def test_inherited_members_follow_bases_across_modules(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "base.py"), "w") as f:
+            f.write("class Root:\n    def hello(self):\n        pass\n    flag = 1\n\nclass Base(Root):\n    def run(self):\n        pass\n")
+        src = "from base import Base\n\nclass Child(Base):\n    def run(self):\n        return 2\n"
+        r = h.inherited({"source": src, "path": os.path.join(d, "child.py"), "root": d})
+        # run is overridden by Child; hello and flag come from Root through Base
+        self.assertEqual([(m["name"], m["from"]) for m in r["Child@3"]], [("hello", "Root"), ("flag", "Root")])
+
+
 if __name__ == "__main__":
     unittest.main()

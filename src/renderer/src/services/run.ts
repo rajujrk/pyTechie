@@ -133,7 +133,8 @@ export async function run(cfg: RunConfig | null = activeConfig(), debug = false,
   try {
     if (debug) {
       if (getState().debug.sessionId) await stopDebug()
-      setState((st) => ({ debug: { ...st.debug, sessionId: id, status: 'starting', frames: [], activeFrame: undefined } }))
+      hitMasters.clear()
+      setState((st) => ({ debug: { ...st.debug, sessionId: id, status: 'starting', frames: [], activeFrame: undefined, marks: {} } }))
       appendOutput(id, 'system', `Debugging ${cfg.name} with ${s.interpreter?.label}\n`)
       await invoke('dbg:start', id, cfg, python, s.project.root, breakpointsAbs())
       setState((st) => ({ debug: { ...st.debug, status: st.debug.status === 'starting' ? 'running' : st.debug.status } }))
@@ -163,14 +164,54 @@ export async function attach(): Promise<void> {
   const host = String(a.host).trim() || '127.0.0.1'
   const port = Number(a.port)
   if (!port) return void notify('warning', 'Enter the debugpy port')
+  await attachTo(host, port)
+}
+
+/**
+ * Debug the Python Console: debugpy listens inside the console's process (once, on a free port) and the
+ * debugger attaches to it; breakpoints in project files then pause code run from the console.
+ */
+export async function attachToConsole(): Promise<void> {
+  const { consoleKernel } = await import('./kernel')
+  try {
+    await consoleKernel.ensure()
+    const dir = await invoke<string>('dbg:debugpyPath')
+    let port = 0
+    let err = ''
+    const code = [
+      'import os as _pytechie_os, sys as _pytechie_sys',
+      "_pytechie_os.environ.setdefault('PYDEVD_DISABLE_FILE_VALIDATION', '1')",
+      `if ${JSON.stringify(dir)} not in _pytechie_sys.path: _pytechie_sys.path.append(${JSON.stringify(dir)})`,
+      'import debugpy as _pytechie_debugpy',
+      "if '_pytechie_dbg_port' not in globals(): _pytechie_dbg_port = _pytechie_debugpy.listen(('127.0.0.1', 0))[1]",
+      "print('@@PYTECHIE_DBG_PORT@@%d' % _pytechie_dbg_port)"
+    ].join('\n')
+    await consoleKernel.execute(code, {
+      onStream: (_n, t) => {
+        const m = /@@PYTECHIE_DBG_PORT@@(\d+)/.exec(t)
+        if (m) port = Number(m[1])
+      },
+      onError: (n, v) => {
+        err = `${n}: ${v}`
+      }
+    })
+    if (!port) throw new Error(err || 'debugpy did not start in the console')
+    await attachTo('127.0.0.1', port, { id: 'attach:console', name: 'Python Console' })
+  } catch (e) {
+    notify('error', 'Attach Debugger to Console', errorText(e))
+  }
+}
+
+async function attachTo(host: string, port: number, as?: { id: string; name: string }): Promise<void> {
   if (getState().debug.sessionId) await stopDebug()
   const id = uid()
-  const cfg: RunConfig = { id: `attach:${host}:${port}`, name: `Attach ${host}:${port}`, type: 'script', target: '', args: '', env: {}, cwd: '' }
-  setState((st) => ({ runs: [...st.runs, { id, name: cfg.name, config: cfg, output: [], status: 'running', debug: true, startedAt: Date.now() }], activeRun: id, debug: { ...st.debug, sessionId: id, status: 'starting', frames: [], activeFrame: undefined } }))
+  const cfg: RunConfig = { id: as?.id ?? `attach:${host}:${port}`, name: as?.name ?? `Attach ${host}:${port}`, type: 'script', target: '', args: '', env: {}, cwd: '' }
+  hitMasters.clear()
+  setState((st) => ({ runs: [...st.runs, { id, name: cfg.name, config: cfg, output: [], status: 'running', debug: true, startedAt: Date.now() }], activeRun: id, debug: { ...st.debug, sessionId: id, status: 'starting', frames: [], activeFrame: undefined, marks: {} } }))
   showTool('debug')
   appendOutput(id, 'system', `Attaching to debugpy at ${host}:${port}\n`)
   try {
-    await invoke('dbg:attach', id, host, port, breakpointsAbs())
+    await invoke('dbg:attach', id, host, port, breakpointsAbs(), as?.id !== 'attach:console')
     setState((st) => ({ debug: { ...st.debug, status: st.debug.status === 'starting' ? 'running' : st.debug.status } }))
   } catch (e) {
     appendOutput(id, 'stderr', `${errorText(e)}\n`)
@@ -189,6 +230,7 @@ export async function stop(id = getState().activeRun): Promise<void> {
 
 export const rerun = async (id: string): Promise<void> => {
   const r = getState().runs.find((x) => x.id === id)
+  if (r?.config.id === 'attach:console') return attachToConsole()
   if (r?.config.id.startsWith('attach:')) return attach()
   if (r) await run(r.config, !!r.debug, 0, { coverage: r.coverage })
 }
@@ -202,7 +244,23 @@ export function sendInput(id: string, text: string): void {
 
 // --- breakpoints ---------------------------------------------------------------------------
 export function breakpointsAbs(): Record<string, LineBreakpoint[]> {
-  return getState().debug.muted ? {} : getState().cfg.breakpoints
+  return getState().debug.muted ? {} : Object.fromEntries(Object.entries(getState().cfg.breakpoints).map(([f, l]) => [f, liveBreakpoints(l)]))
+}
+
+// dependent breakpoints become active once their master breakpoint was hit in this debug session
+const hitMasters = new Set<string>()
+const bpKey = (path: string, line: number): string => `${path}:${line}`
+const liveBreakpoints = (list: LineBreakpoint[]): LineBreakpoint[] => list.filter((b) => !b.dependsOn || hitMasters.has(bpKey(b.dependsOn.path, b.dependsOn.line)))
+/** After a stop: if it is at a master breakpoint, send the breakpoints that waited for it. */
+function activateDependents(): void {
+  const top = getState().debug.frames[0]
+  if (!top?.path) return
+  const key = bpKey(top.path, top.line)
+  if (hitMasters.has(key)) return
+  const files = Object.entries(getState().cfg.breakpoints).filter(([, l]) => l.some((b) => b.dependsOn && bpKey(b.dependsOn.path, b.dependsOn.line) === key)).map(([f]) => f)
+  if (!files.length) return
+  hitMasters.add(key)
+  void pushBreakpoints(files)
 }
 
 /** Sends the current breakpoints of these files (all when omitted) to the running debugger. */
@@ -211,7 +269,7 @@ export async function pushBreakpoints(files?: string[]): Promise<void> {
   if (!d.sessionId) return
   const bps = getState().cfg.breakpoints
   for (const f of files ?? [...new Set([...Object.keys(bps), ...pushedFiles])]) {
-    await invoke('dbg:setBreakpoints', d.sessionId, f, d.muted ? [] : (bps[f] ?? [])).catch(() => undefined)
+    await invoke('dbg:setBreakpoints', d.sessionId, f, d.muted ? [] : liveBreakpoints(bps[f] ?? [])).catch(() => undefined)
     pushedFiles.add(f)
   }
 }
@@ -241,7 +299,17 @@ export async function editBreakpoint(path: string, line: number): Promise<void> 
     fields: [
       { key: 'condition', label: 'Condition (suspend only when true)', value: cur?.condition ?? '', placeholder: 'epoch > 5 and loss < 0.1' },
       { key: 'logMessage', label: 'Log message — evaluates {expressions} and continues without suspending', value: cur?.logMessage ?? '', placeholder: 'loss={loss:.4f} at step {step}' },
-      { key: 'hitCondition', label: 'Hit count (e.g. 10, >= 5, % 3)', value: cur?.hitCondition ?? '', placeholder: '' }
+      { key: 'hitCondition', label: 'Hit count (e.g. 10, >= 5, % 3)', value: cur?.hitCondition ?? '', placeholder: '' },
+      {
+        key: 'dependsOn',
+        label: 'Disable until hitting the breakpoint',
+        type: 'select',
+        value: cur?.dependsOn ? bpKey(cur.dependsOn.path, cur.dependsOn.line) : '',
+        options: [
+          { value: '', label: '(always active)' },
+          ...Object.entries(getState().cfg.breakpoints).flatMap(([f, l]) => l.filter((b) => !(f === path && b.line === line)).map((b) => ({ value: bpKey(f, b.line), label: `${relPath(getState().project?.root ?? '', f)}:${b.line}` })))
+        ]
+      }
     ],
     checks: [{ key: 'enabled', label: 'Enabled', value: cur?.enabled !== false }],
     okLabel: cur ? 'Update' : 'Add Breakpoint',
@@ -249,7 +317,8 @@ export async function editBreakpoint(path: string, line: number): Promise<void> 
   })
   if (!r) return
   const str = (k: string): string | undefined => (String(r[k]).trim() || undefined)
-  await setBreakpoint(path, line, { condition: str('condition'), logMessage: str('logMessage'), hitCondition: str('hitCondition'), enabled: r.enabled ? undefined : false })
+  const dep = /^(.*):(\d+)$/.exec(String(r.dependsOn ?? ''))
+  await setBreakpoint(path, line, { condition: str('condition'), logMessage: str('logMessage'), hitCondition: str('hitCondition'), enabled: r.enabled ? undefined : false, dependsOn: dep ? { path: dep[1], line: Number(dep[2]) } : undefined })
 }
 
 export async function toggleMute(): Promise<void> {
@@ -268,6 +337,43 @@ export async function runToCursor(path: string, line: number): Promise<void> {
   const keep = d.muted ? [] : (getState().cfg.breakpoints[path] ?? []).filter((b) => b.line !== line)
   await invoke('dbg:setBreakpoints', d.sessionId, path, [...keep, { line }])
   await step('continue')
+}
+
+/** Set Next Statement: continue from another line of the paused function (DAP gotoTargets / goto). */
+export async function jumpToCursor(path: string, line: number): Promise<void> {
+  const d = getState().debug
+  if (!d.sessionId || d.status !== 'stopped') return void notify('info', 'Jump to Cursor works while the debugger is paused')
+  try {
+    const r = await dbgRequest<{ targets?: Array<{ id: number }> }>('gotoTargets', { source: { path }, line })
+    const target = r.targets?.[0]
+    if (!target) return void notify('warning', `Cannot jump to line ${line}`, 'The line must be in the function that is paused.')
+    await dbgRequest('goto', { threadId: d.threadId ?? 1, targetId: target.id })
+  } catch (e) {
+    notify('error', 'Jump to Cursor', errorText(e))
+  }
+}
+
+// Mark Object: a label for an object, shown wherever it appears in the variables and usable in
+// expressions as <label>_DebugLabel. The debuggee keeps a reference so the label always resolves.
+const MARKS = "__import__('builtins').__dict__.setdefault('_pytechie_marks', {})"
+export async function objectId(v: DapVariable): Promise<string | null> {
+  if (!v.evaluateName) return null
+  const r = await evaluate(`id(${v.evaluateName})`, 'hover').catch(() => null)
+  return r && /^\d+$/.test(r.value) ? r.value : null
+}
+export async function markObject(v: DapVariable): Promise<void> {
+  const id = await objectId(v)
+  if (!id) return void notify('info', 'This value cannot be marked', 'Only values with an expression in the current frame can be marked.')
+  const marks = getState().debug.marks ?? {}
+  const label = await (await import('../components/dialogs/Ask')).askText('Mark Object', `Label for ${v.evaluateName} — use it in expressions as <label>_DebugLabel`, marks[id] ?? '')
+  if (!label) return
+  if (!/^[A-Za-z_]\w*$/.test(label)) return void notify('warning', 'A label is a Python identifier (letters, digits, _)')
+  await evaluate(`${MARKS}.__setitem__(${id}, ${v.evaluateName})`)
+  setState((s) => ({ debug: { ...s.debug, marks: { ...(s.debug.marks ?? {}), [id]: label } } }))
+}
+export async function unmarkObject(id: string): Promise<void> {
+  await evaluate(`${MARKS}.pop(${id}, None)`).catch(() => undefined)
+  setState((s) => ({ debug: { ...s.debug, marks: Object.fromEntries(Object.entries(s.debug.marks ?? {}).filter(([k]) => k !== id)) } }))
 }
 
 /** Choose which call on the current line to step into (debugpy stepInTargets). */
@@ -336,7 +442,7 @@ on<{ session: string; event: string; body: Record<string, unknown> }>('dbg:event
       const threadId = Number(body.threadId ?? 1)
       setState((s) => ({ debug: { ...s.debug, status: 'stopped', threadId, stopReason: String(body.reason ?? ''), exception: body.reason === 'exception' ? String(body.text ?? body.description ?? '') : undefined } }))
       showTool('debug')
-      void loadFrames(threadId).catch((e) => appendOutput(session, 'stderr', errorText(e) + '\n'))
+      void loadFrames(threadId).then(activateDependents).catch((e) => appendOutput(session, 'stderr', errorText(e) + '\n'))
       void dbgRequest<{ threads?: Array<{ id: number; name: string }> }>('threads').then((r) => setState((s) => ({ debug: { ...s.debug, threads: r.threads ?? [] } }))).catch(() => undefined)
       if (tempBreakpoint) {
         // the one-shot "run to cursor" breakpoint is gone once execution stops anywhere
@@ -386,6 +492,8 @@ export interface DapVariable {
   value: string
   type?: string
   variablesReference: number
+  /** expression that yields this value in the current frame (debugpy sets it) */
+  evaluateName?: string
 }
 
 export async function scopes(frameId: number): Promise<Array<{ name: string; variablesReference: number }>> {
@@ -400,7 +508,10 @@ export async function variables(ref: number): Promise<DapVariable[]> {
 
 export async function evaluate(expression: string, context: 'repl' | 'watch' | 'hover' = 'repl'): Promise<DapVariable> {
   const frameId = getState().debug.activeFrame
-  const r = await dbgRequest<{ result: string; type?: string; variablesReference: number }>('evaluate', { expression, frameId, context })
+  // <label>_DebugLabel names a marked object
+  const byLabel = Object.fromEntries(Object.entries(getState().debug.marks ?? {}).map(([id, l]) => [l, id]))
+  const expr = expression.replace(/\b([A-Za-z_]\w*)_DebugLabel\b/g, (m, l: string) => (byLabel[l] ? `${MARKS}[${byLabel[l]}]` : m))
+  const r = await dbgRequest<{ result: string; type?: string; variablesReference: number }>('evaluate', { expression: expr, frameId, context })
   return { name: expression, value: r.result, type: r.type, variablesReference: r.variablesReference }
 }
 

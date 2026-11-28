@@ -1,10 +1,11 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import { connect as netConnect } from 'node:net'
 import { isAbsolute, join } from 'node:path'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
 import { splitArgs } from '../shared/parse'
 import type { LineBreakpoint, RunConfig } from '../shared/types'
 import { toolsPython, toolsStatus } from './python'
-import { emit, pythonEnv } from './util'
+import { emit, pythonEnv, runProc } from './util'
 
 type Breakpoints = Record<string, LineBreakpoint[]>
 
@@ -12,27 +13,48 @@ const INIT = { clientID: 'pytechie', clientName: 'PyTechie', adapterID: 'debugpy
 
 /** Minimal Debug Adapter Protocol client for debugpy. */
 class DapSession {
-  private proc: ChildProcessWithoutNullStreams
+  private out: (b: Buffer) => void
+  private close: () => void
   private buf = Buffer.alloc(0)
   private seq = 0
   private pending = new Map<number, { resolve: (b: unknown) => void; reject: (e: Error) => void }>()
   private initialized: Promise<void>
+  /** attached to a running process: stopping detaches instead of ending that process */
+  attached = false
   private markInitialized!: () => void
 
+  /**
+   * Launch: our own debugpy adapter over stdio. Attach: `debugpy.listen()` / `python -m debugpy --listen`
+   * already runs an adapter on that port, so the client talks DAP to it directly over TCP.
+   */
   constructor(
     private id: string,
-    private wc: WebContents
+    private wc: WebContents,
+    adapterAt?: { host: string; port: number }
   ) {
     this.initialized = new Promise((r) => (this.markInitialized = r))
-    this.proc = spawn(toolsPython(), ['-m', 'debugpy.adapter'], { env: pythonEnv(undefined) })
-    this.proc.stdout.on('data', (d: Buffer) => this.onData(d))
-    this.proc.stderr.on('data', (d: Buffer) => emit(wc, 'dbg:event', { session: id, event: 'output', body: { category: 'stderr', output: d.toString() } }))
-    this.proc.on('exit', () => {
-      for (const [, p] of this.pending) p.reject(new Error('debug adapter exited'))
+    const ended = (why: string): void => {
+      for (const [, p] of this.pending) p.reject(new Error(why))
       this.pending.clear()
       emit(wc, 'dbg:event', { session: id, event: 'adapterExited', body: {} })
       sessions.delete(id)
-    })
+    }
+    if (adapterAt) {
+      this.attached = true
+      const sock = netConnect(adapterAt.port, adapterAt.host)
+      this.out = (b) => void sock.write(b)
+      this.close = () => sock.destroy()
+      sock.on('data', (d: Buffer) => this.onData(d))
+      sock.on('error', (e) => emit(wc, 'dbg:event', { session: id, event: 'output', body: { category: 'stderr', output: `${e.message}\n` } }))
+      sock.on('close', () => ended(`connection to debugpy at ${adapterAt.host}:${adapterAt.port} closed`))
+    } else {
+      const proc = spawn(toolsPython(), ['-m', 'debugpy.adapter'], { env: pythonEnv(undefined) })
+      this.out = (b) => void proc.stdin.write(b)
+      this.close = () => proc.kill()
+      proc.stdout.on('data', (d: Buffer) => this.onData(d))
+      proc.stderr.on('data', (d: Buffer) => emit(wc, 'dbg:event', { session: id, event: 'output', body: { category: 'stderr', output: d.toString() } }))
+      proc.on('exit', () => ended('debug adapter exited'))
+    }
   }
 
   private onData(d: Buffer): void {
@@ -71,7 +93,7 @@ class DapSession {
 
   private write(obj: Record<string, unknown>): void {
     const json = JSON.stringify({ seq: ++this.seq, ...obj })
-    this.proc.stdin.write(`Content-Length: ${Buffer.byteLength(json, 'utf8')}\r\n\r\n${json}`)
+    this.out(Buffer.from(`Content-Length: ${Buffer.byteLength(json, 'utf8')}\r\n\r\n${json}`, 'utf8'))
   }
 
   request(command: string, args: unknown = {}): Promise<unknown> {
@@ -111,9 +133,9 @@ class DapSession {
   }
 
   /** Attach to a program started with `python -m debugpy --listen host:port`. */
-  async attach(host: string, port: number, bps: Breakpoints): Promise<void> {
+  async attach(host: string, port: number, bps: Breakpoints, redirectOutput = true): Promise<void> {
     await this.request('initialize', INIT)
-    const attached = this.request('attach', { name: `Attach ${host}:${port}`, type: 'python', request: 'attach', connect: { host, port }, justMyCode: true, redirectOutput: true, showReturnValue: true })
+    const attached = this.request('attach', { name: `Attach ${host}:${port}`, type: 'python', request: 'attach', justMyCode: true, redirectOutput, showReturnValue: true })
     await this.initialized
     for (const [file, lines] of Object.entries(bps)) await this.setBreakpoints(file, lines)
     await this.request('setExceptionBreakpoints', { filters: ['uncaught'] })
@@ -131,11 +153,12 @@ class DapSession {
   }
 
   kill(): void {
-    this.proc.kill()
+    this.close()
   }
 }
 
 const sessions = new Map<string, DapSession>()
+let debugpyDir: string | undefined
 
 export function stopAll(): void {
   for (const s of sessions.values()) s.kill()
@@ -155,16 +178,21 @@ export const handlers = {
       throw err
     }
   },
-  'dbg:attach': async (e: IpcMainInvokeEvent, id: string, host: string, port: number, bps: Breakpoints) => {
-    if (!toolsStatus().ready) throw new Error('The debugger (debugpy) is still being installed into PyTechie tools. Try again in a moment.')
-    const s = new DapSession(id, e.sender)
+  'dbg:attach': async (e: IpcMainInvokeEvent, id: string, host: string, port: number, bps: Breakpoints, redirectOutput = true) => {
+    const s = new DapSession(id, e.sender, { host, port })
     sessions.set(id, s)
     try {
-      await s.attach(host, port, bps)
+      await s.attach(host, port, bps, redirectOutput)
     } catch (err) {
       s.kill()
       throw err
     }
+  },
+  /** site-packages of PyTechie's tools environment, where debugpy lives (added to a console kernel's sys.path) */
+  'dbg:debugpyPath': async () => {
+    if (!toolsStatus().ready) throw new Error('The debugger (debugpy) is still being installed into PyTechie tools. Try again in a moment.')
+    debugpyDir ??= (await runProc(toolsPython(), ['-c', 'import debugpy, os; print(os.path.dirname(os.path.dirname(debugpy.__file__)))'], { timeout: 20000 })).stdout.trim()
+    return debugpyDir
   },
   'dbg:request': (_e: IpcMainInvokeEvent, id: string, command: string, args: unknown) => {
     const s = sessions.get(id)
@@ -177,7 +205,7 @@ export const handlers = {
     const s = sessions.get(id)
     if (!s) return
     try {
-      await Promise.race([s.request('disconnect', { terminateDebuggee: true }), new Promise((r) => setTimeout(r, 1500))])
+      await Promise.race([s.request('disconnect', { terminateDebuggee: !s.attached }), new Promise((r) => setTimeout(r, 1500))])
     } finally {
       s.kill()
       sessions.delete(id)

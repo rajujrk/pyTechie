@@ -167,6 +167,70 @@ def outline(p):
     return {"items": _walk(tree.body), "mainLine": main_line, "tests": tests, "error": None}
 
 
+def _class_members(d, own, found, seen, depth, project):
+    """Members of class `d` (a jedi Name) not defined by the subclass, then the same for its bases."""
+    if d is None or d.type != "class" or depth > 6 or d.module_name == "builtins":
+        return
+    key = (str(d.module_path), d.line, d.name)
+    if key in seen:
+        return
+    seen.add(key)
+    try:
+        names = d.defined_names()
+    except Exception:
+        names = []
+    for m in names:
+        if m.name in own or any(f["name"] == m.name for f in found):
+            continue
+        kind = {"function": "method", "class": "class", "property": "property"}.get(m.type, "field")
+        found.append({"name": m.name, "kind": kind, "from": d.name, "path": str(m.module_path) if m.module_path else None,
+                      "line": m.line or 0, "column": m.column or 0})
+    # jedi has no bases API: read the base class statement from its module and follow each base
+    path = d.module_path
+    if not path or not str(path).endswith(".py") or not os.path.exists(str(path)):
+        return
+    try:
+        src = open(str(path), encoding="utf-8", errors="replace").read()
+        node = next((n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.ClassDef) and n.name == d.name and n.lineno == d.line), None)
+    except Exception:
+        return
+    if node is None:
+        return
+    script = jedi.Script(src, path=str(path), project=project)
+    for b in node.bases:
+        try:
+            for bd in script.goto(b.end_lineno, b.end_col_offset, follow_imports=True)[:1]:
+                _class_members(bd, own, found, seen, depth + 1, project)
+        except Exception:
+            continue
+
+
+def inherited(p):
+    """{"Class@line": [members inherited from base classes, nearest base first]} for the classes of a file."""
+    try:
+        tree = ast.parse(p.get("source", ""))
+    except SyntaxError:
+        return {}
+    script = _script(p)
+    project = _project(p.get("root"), p.get("python"))
+    out = {}
+    for n in ast.walk(tree):
+        if not isinstance(n, ast.ClassDef) or not n.bases:
+            continue
+        own = {m.name for m in n.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+        own |= {t.id for m in n.body if isinstance(m, ast.Assign) for t in m.targets if isinstance(t, ast.Name)}
+        own |= {m.target.id for m in n.body if isinstance(m, ast.AnnAssign) and isinstance(m.target, ast.Name)}
+        found, seen = [], set()
+        for b in n.bases:
+            try:
+                for d in script.goto(b.end_lineno, b.end_col_offset, follow_imports=True)[:1]:
+                    _class_members(d, own, found, seen, 0, project)
+            except Exception:
+                continue
+        out[f"{n.name}@{n.lineno}"] = found
+    return out
+
+
 def imports(p):
     try:
         tree = ast.parse(p.get("source", ""))
@@ -187,7 +251,7 @@ def ping(p):
 
 
 METHODS = {f.__name__: f for f in (complete, hover, signatures, definition, references, rename,
-                                   search_symbols, outline, imports, ping)}
+                                   search_symbols, outline, inherited, imports, ping)}
 
 
 def main():

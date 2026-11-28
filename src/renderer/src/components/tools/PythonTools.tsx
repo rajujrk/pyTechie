@@ -1,6 +1,6 @@
 import {
   ArrowUpCircle, ChartColumnBig, ChevronLeft, ChevronRight, Download, Eraser, ExternalLink, FileDown, Image as ImageIcon, Package,
-  PackagePlus, RefreshCw, RotateCcw, Search, Square, Table2, Trash2, Variable as VarIcon, CircleDot, Terminal, History, Settings2
+  PackagePlus, RefreshCw, RotateCcw, Search, Square, Table2, Trash2, Variable as VarIcon, CircleDot, Terminal, History, Settings2, Bug
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { basename, invoke, on } from '../../api'
@@ -233,6 +233,7 @@ export function ConsoleView(): JSX.Element {
     logRef.current?.scrollTo(0, logRef.current.scrollHeight)
   })
   const root = useStore((s) => s.project?.root ?? '')
+  const debugging = useStore((s) => !!s.debug.sessionId && s.runs.some((r) => r.id === s.debug.sessionId && r.config.id === 'attach:console'))
   loadHistory(root)
   const st = consoleKernel.status
   return (
@@ -246,6 +247,7 @@ export function ConsoleView(): JSX.Element {
         <button className="icon-btn sm" title="Restart console" onClick={() => void consoleKernel.restart().then(() => setEntries(() => []))}><RotateCcw size={13} /></button>
         <button className="icon-btn sm" title="Clear" onClick={() => setEntries(() => [])}><Eraser size={13} /></button>
         <button className={`icon-btn sm${showVars ? ' active' : ''}`} title="Show variables" onClick={() => setShowVars(!showVars)}><VarIcon size={13} /></button>
+        <button className={`icon-btn sm${debugging ? ' active' : ''}`} title={debugging ? 'Debugger attached (stop the Python Console session in Debug to detach)' : 'Attach Debugger'} onClick={() => void import('../../services/run').then((m) => m.attachToConsole())}><Bug size={13} /></button>
         <button className="icon-btn sm" title="Browse Console History (⌥⌘E)" onClick={openConsoleHistory}><History size={13} /></button>
       </PanelHead>
       <div className="split-pane grow" style={{ minHeight: 0 }}>

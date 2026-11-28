@@ -227,6 +227,8 @@ function registerBuiltinCommands(): void {
     if (f) void runSvc.toggleBreakpoint(f, getState().cursor.line)
   } })
   C({ id: 'dbg.resume', title: 'Resume Program', category: 'Run', keys: 'Cmd+Alt+R', when: isDebugging, run: () => runSvc.step('continue') })
+  C({ id: 'console.attachDebugger', title: 'Attach Debugger to Python Console', category: 'Run', when: hasProject, run: () => runSvc.attachToConsole() })
+  C({ id: 'dbg.jumpToCursor', title: 'Jump to Cursor', category: 'Run', keys: 'Alt+Shift+F9', when: isDebugStopped, run: () => { const p = currentFile(); const pos = getActiveEditor()?.getPosition(); if (p && pos) void runSvc.jumpToCursor(p, pos.lineNumber) } })
   C({ id: 'dbg.pause', title: 'Pause Program', category: 'Run', when: isDebugging, run: () => runSvc.step('pause') })
   C({ id: 'dbg.stepOver', title: 'Step Over', category: 'Run', keys: 'F8', when: isDebugStopped, run: () => runSvc.step('next') })
   C({ id: 'dbg.stepInto', title: 'Step Into', category: 'Run', keys: 'F7', when: isDebugStopped, run: () => runSvc.step('stepIn') })

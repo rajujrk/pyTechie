@@ -1,5 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
+import { parseServerUrl, RemoteKernel } from './jupyter'
+import { getSecret, setSecret } from './settings'
 import { appResource, emit, pythonEnv } from './util'
 
 interface Session {
@@ -16,6 +18,30 @@ interface Session {
 // window-local ids alone would let one window's console kill and hijack another's.
 const sessions = new Map<string, Session>()
 const keyOf = (e: IpcMainInvokeEvent, id: string): string => `${e.sender.id}:${id}`
+/** notebooks connected to a Jupyter server instead of a local kernel (same keys) */
+const remotes = new Map<string, RemoteKernel>()
+const remoteOf = (e: IpcMainInvokeEvent, id: string): RemoteKernel | undefined => remotes.get(keyOf(e, id))
+/** Shuts the server's kernel down (awaited, so a disconnect really ends it). */
+async function stopRemote(key: string): Promise<void> {
+  const k = remotes.get(key)
+  remotes.delete(key)
+  await k?.stop()
+}
+
+/** Connects session `id` to a new kernel on a Jupyter server; the token is kept in the Keychain store per server. */
+async function connectRemote(e: IpcMainInvokeEvent, id: string, url: string, token: string): Promise<{ python: string; executable: string }> {
+  const key = keyOf(e, id)
+  stop(key)
+  await stopRemote(key)
+  const { base, token: t } = parseServerUrl(url, token)
+  const secretKey = `jupyter-token:${base}`
+  const useToken = t || getSecret(secretKey)
+  const k = new RemoteKernel(e.sender, id, base, useToken)
+  const info = await k.start()
+  if (t) setSecret(secretKey, t)
+  remotes.set(key, k)
+  return info
+}
 
 function start(wc: WebContents, id: string, python: string, cwd: string): Promise<Record<string, unknown>> {
   const key = `${wc.id}:${id}`
@@ -97,20 +123,35 @@ function request(id: string, cmd: Record<string, unknown>, types: string[]): Pro
 
 export function shutdownAll(): void {
   for (const id of [...sessions.keys()]) stop(id)
+  for (const id of [...remotes.keys()]) void stopRemote(id)
 }
 
 export const handlers = {
-  'kernel:start': (e: IpcMainInvokeEvent, id: string, python: string, cwd: string) => start(e.sender, id, python, cwd),
-  'kernel:stop': (e: IpcMainInvokeEvent, id: string) => stop(keyOf(e, id)),
-  'kernel:execute': (e: IpcMainInvokeEvent, id: string, code: string) => send(keyOf(e, id), { cmd: 'execute', code }),
+  'kernel:start': async (e: IpcMainInvokeEvent, id: string, python: string, cwd: string) => {
+    await stopRemote(keyOf(e, id))
+    return start(e.sender, id, python, cwd)
+  },
+  'kernel:connectRemote': connectRemote,
+  'kernel:stop': async (e: IpcMainInvokeEvent, id: string) => {
+    stop(keyOf(e, id))
+    await stopRemote(keyOf(e, id))
+  },
+  'kernel:execute': (e: IpcMainInvokeEvent, id: string, code: string) => remoteOf(e, id)?.execute(code) ?? send(keyOf(e, id), { cmd: 'execute', code }),
   'kernel:input': (e: IpcMainInvokeEvent, id: string, value: string) => {
+    const r = remoteOf(e, id)
+    if (r) return r.input(value)
     sessions.get(keyOf(e, id))?.proc.stdin.write(JSON.stringify({ cmd: 'input_reply', value }) + '\n')
   },
   'kernel:interrupt': (e: IpcMainInvokeEvent, id: string) => {
+    const r = remoteOf(e, id)
+    if (r) return r.interrupt()
     sessions.get(keyOf(e, id))?.proc.kill('SIGINT')
   },
-  'kernel:variables': (e: IpcMainInvokeEvent, id: string) => request(keyOf(e, id), { cmd: 'variables' }, ['variables']),
-  'kernel:table': (e: IpcMainInvokeEvent, id: string, name: string, offset: number, limit: number) =>
-    request(keyOf(e, id), { cmd: 'table', name, offset, limit }, ['table']),
-  'kernel:complete': (e: IpcMainInvokeEvent, id: string, code: string, cursor: number) => request(keyOf(e, id), { cmd: 'complete', code, cursor }, ['completions'])
+  'kernel:variables': (e: IpcMainInvokeEvent, id: string) => remoteOf(e, id)?.variables() ?? request(keyOf(e, id), { cmd: 'variables' }, ['variables']),
+  'kernel:table': (e: IpcMainInvokeEvent, id: string, name: string, offset: number, limit: number) => {
+    // shortcut: the data viewer pages through the local kernel's own protocol; remote kernels show reprs only
+    if (remoteOf(e, id)) throw new Error('The data viewer needs a local kernel; this notebook runs on a Jupyter server.')
+    return request(keyOf(e, id), { cmd: 'table', name, offset, limit }, ['table'])
+  },
+  'kernel:complete': (e: IpcMainInvokeEvent, id: string, code: string, cursor: number) => remoteOf(e, id)?.complete(code, cursor) ?? request(keyOf(e, id), { cmd: 'complete', code, cursor }, ['completions'])
 }

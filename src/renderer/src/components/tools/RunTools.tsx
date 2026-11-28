@@ -208,6 +208,27 @@ function VarNode({ v, depth, parent }: { v: DapVariable; depth: number; parent?:
   const [value, setValue] = useState(v.value)
   const [editing, setEditing] = useState<string | null>(null)
   useEffect(() => setValue(v.value), [v.value])
+  // Mark Object: look up this value's object id only while some object is marked
+  const marks = useStore((s) => s.debug.marks)
+  const hasMarks = !!marks && Object.keys(marks).length > 0
+  const [oid, setOid] = useState<string | null>(null)
+  useEffect(() => {
+    if (!hasMarks || !v.evaluateName) return setOid(null)
+    let live = true
+    void runSvc.objectId(v).then((id) => live && setOid(id))
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMarks, v.evaluateName, value])
+  const mark = oid ? marks?.[oid] : undefined
+  const menu = (e: React.MouseEvent): void =>
+    showMenu(e, [
+      ...(mark ? [{ label: `Unmark Object (${mark})`, run: () => void runSvc.unmarkObject(oid!) }] : [{ label: 'Mark Object…', keys: 'F11', disabled: !v.evaluateName, run: () => void runSvc.markObject(v) }]),
+      { label: 'Add to Watches', disabled: !v.evaluateName, run: () => setState((s) => ({ debug: { ...s.debug, watches: [...s.debug.watches, v.evaluateName!] } })) },
+      { label: 'Copy Value', run: () => void navigator.clipboard.writeText(value) },
+      ...(parent !== undefined ? [{ label: 'Set Value…', keys: 'F2', run: () => setEditing(value) }] : [])
+    ])
   const commit = async (): Promise<void> => {
     if (editing === null || parent === undefined) return setEditing(null)
     try {
@@ -225,9 +246,10 @@ function VarNode({ v, depth, parent }: { v: DapVariable; depth: number; parent?:
   }
   return (
     <>
-      <div className="tree-row" style={{ paddingLeft: 6 + depth * 14 }} onClick={() => void toggle()}>
+      <div className="tree-row" style={{ paddingLeft: 6 + depth * 14 }} onClick={() => void toggle()} onContextMenu={menu}>
         {expandable ? <Twisty open={open} /> : <span className="twisty" />}
         <span className="name" style={{ color: 'var(--accent-2)' }}>{v.name}</span>
+        {mark && <span className="badge accent var-mark" title={`Marked object — use ${mark}_DebugLabel in expressions`}>{mark}</span>}
         <span className="faint" style={{ margin: '0 4px' }}>=</span>
         {v.type && <span className="faint mono" style={{ fontSize: 11.5 }}>{`{${v.type}} `}</span>}
         {editing !== null ? (

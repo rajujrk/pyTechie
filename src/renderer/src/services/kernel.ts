@@ -43,6 +43,8 @@ export class KernelClient {
   private queue: Promise<unknown> = Promise.resolve()
   private lastRid = 0 // newest execution id returned by the main process
   private finished: { id: number; h: Pending } | null = null // last completed execution
+  /** a Jupyter server to run on instead of a local kernel (token may be empty: the stored one is used) */
+  remote: { url: string; token: string } | null = null
 
   constructor(
     public id: string,
@@ -64,7 +66,9 @@ export class KernelClient {
   async start(python: string, cwd: string): Promise<void> {
     this.setStatus('starting')
     try {
-      const r = await invoke<{ python: string; executable: string }>('kernel:start', this.id, python, cwd)
+      const r = this.remote
+        ? await invoke<{ python: string; executable: string }>('kernel:connectRemote', this.id, this.remote.url, this.remote.token)
+        : await invoke<{ python: string; executable: string }>('kernel:start', this.id, python, cwd)
       this.pythonVersion = r.python
       this.executable = r.executable
       this.setStatus('idle')
@@ -77,6 +81,7 @@ export class KernelClient {
   async ensure(): Promise<void> {
     if (this.status !== 'stopped') return
     const s = getState()
+    if (this.remote) return this.start('', s.project?.root ?? '/')
     if (!s.interpreter) throw new Error('No Python interpreter configured. Select one in the status bar.')
     await this.start(s.interpreter.path, s.project?.root ?? '/')
   }

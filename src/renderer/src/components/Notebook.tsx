@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChartColumnBig, Code2, Eraser, FastForward, Play, Plus, RotateCcw, Save, Square, Trash2, Type, CircleDot } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChartColumnBig, ChevronDown, Code2, Eraser, FastForward, Play, Plus, RotateCcw, Save, Square, Trash2, Type, CircleDot } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { basename, invoke, uid } from '../api'
 import { monaco } from '../monaco/setup'
@@ -7,7 +7,7 @@ import { parseNotebook, serializeNotebook, type NbCell, type NbOutput } from '..
 import { openFile } from '../services/editor'
 import { create } from 'zustand'
 import { errorText, getState, notify, setState, showTool, useStore } from '../store'
-import { Markdown, MimeView } from './common'
+import { Markdown, MimeView, showMenu } from './common'
 
 type Output = NbOutput
 
@@ -110,6 +110,35 @@ export function Notebook({ path }: { path: string }): JSX.Element {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const nbBody = useRef<HTMLDivElement>(null)
+  /** Run this notebook on a Jupyter server (null: back to the local kernel); outputs stay, the kernel state does not. */
+  const switchKernel = async (remote: KernelClient['remote']): Promise<void> => {
+    await kernel.stop().catch(() => undefined)
+    kernel.remote = remote
+    try {
+      await kernel.ensure()
+      notify('success', remote ? `Connected to the Jupyter server at ${remote.url.replace(/\?.*$/, '')}` : 'Using the local kernel')
+    } catch (e) {
+      notify('error', remote ? 'Could not connect to the Jupyter server' : 'Could not start the local kernel', errorText(e))
+      if (remote) kernel.remote = null
+    }
+  }
+  const connectServer = async (): Promise<void> => {
+    const { askForm } = await import('./dialogs/Ask')
+    const r = await askForm({
+      title: 'Connect to Jupyter Server',
+      message: 'A running Jupyter server (jupyter server / lab / notebook). A token in the URL is used too; tokens are kept in the macOS Keychain store per server.',
+      fields: [
+        { key: 'url', label: 'Server URL', value: localStorage.getItem('pytechie.jupyterUrl') ?? 'http://127.0.0.1:8888', placeholder: 'http://127.0.0.1:8888/?token=…' },
+        { key: 'token', label: 'Token (leave empty to reuse the saved one)', type: 'password', value: '' }
+      ],
+      okLabel: 'Connect'
+    })
+    if (!r) return
+    const url = String(r.url).trim()
+    if (!/^https?:\/\//.test(url)) return void notify('warning', 'Enter an http:// or https:// URL')
+    localStorage.setItem('pytechie.jupyterUrl', url.replace(/[?&]token=[^&]*/, ''))
+    await switchKernel({ url, token: String(r.token ?? '').trim() })
+  }
   useEffect(() => {
     const outline: NbOutlineItem[] = []
     cells.forEach((c, index) => {
@@ -295,11 +324,16 @@ export function Notebook({ path }: { path: string }): JSX.Element {
         <button className="icon-btn" title="Variables" onClick={() => (setState({ variablesSource: kernel.id }), void refreshVariables(kernel), showTool('sciview'))}><ChartColumnBig size={15} /></button>
         <button className="icon-btn" title="Save (⌘S)" onClick={() => void save()}><Save size={15} /></button>
         <span className="spacer" />
-        <span className="row faint" style={{ fontSize: 12, gap: 6 }}>
+        <span className="row faint nb-kernel" style={{ fontSize: 12, gap: 6, cursor: 'pointer' }} title="Choose the kernel: local interpreter or a Jupyter server" onClick={(e) => showMenu(e, [
+          { label: `Local kernel (${interpreter?.label ?? 'no interpreter'})`, run: () => void switchKernel(null) },
+          { label: 'Connect to Jupyter Server…', run: () => void connectServer() },
+          ...(kernel.remote ? [{ label: `Disconnect from ${kernel.remote.url}`, run: () => void switchKernel(null) }] : [])
+        ])}>
           <CircleDot size={11} style={{ color: status === 'busy' ? 'var(--warn)' : status === 'idle' ? 'var(--ok)' : 'var(--text-faint)' }} />
           {status === 'stopped' ? 'Kernel not started' : status === 'starting' ? 'Starting…' : status === 'busy' ? 'Busy' : 'Idle'}
           {' · '}
-          {interpreter ? `${interpreter.label}` : 'No interpreter'}
+          {kernel.remote ? `Jupyter: ${kernel.remote.url.replace(/\?.*$/, '')}` : interpreter ? `${interpreter.label}` : 'No interpreter'}
+          <ChevronDown size={11} />
         </span>
       </div>
       <div className="panel-body nb" ref={nbBody}>

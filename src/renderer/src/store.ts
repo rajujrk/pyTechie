@@ -79,6 +79,8 @@ export interface DebugState {
   showLibFrames?: boolean
   /** bumped when a value changes while paused (Set Value), so derived views refresh */
   rev?: number
+  /** Mark Object: label per object id (`id(obj)` in the debuggee) */
+  marks?: Record<string, string>
 }
 
 export interface OutlineItem {

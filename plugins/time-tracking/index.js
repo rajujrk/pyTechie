@@ -82,7 +82,7 @@ pytechie.registerToolWindow({
           h('span', { className: 'badge' }, fmt(x.time)),
           h('button', { className: 'icon-btn sm', title: x.closed ? 'Reopen task' : 'Close task', onClick: (e) => { e.stopPropagation(); update(x.id, { closed: !x.closed }) } }, x.closed ? '↺' : '✓'),
           h('button', { className: 'icon-btn sm', title: 'Delete task', onClick: (e) => { e.stopPropagation(); saveTasks(root, tasksOf(root).filter((y) => y.id !== x.id)); if (active === x.id) setActive(root, null); refreshStatus(root); draw() } }, '×'))),
-        tasksOf(root).some((x) => x.closed) ? h('label', { className: 'check faint', style: { padding: '4px 12px', fontSize: '12px' } }, h('input', { type: 'checkbox', checked: showClosed, onChange: (e) => { showClosed = e.target.checked; draw() } }), 'Show closed tasks') : null)
+        ...(tasksOf(root).some((x) => x.closed) ? [h('label', { className: 'check faint', style: { padding: '4px 12px', fontSize: '12px' } }, h('input', { type: 'checkbox', checked: showClosed, onChange: (e) => { showClosed = e.target.checked; draw() } }), 'Show closed tasks')] : []))
     }
     const draw = () => {
       const root = pytechie.workspace.root()

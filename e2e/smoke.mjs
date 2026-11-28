@@ -46,6 +46,36 @@ function startCompose() {
   execFileSync('docker', [...composeArgs, 'up', '-d', '--wait'], { stdio: 'pipe', timeout: 300000 })
   return true
 }
+/**
+ * PYTECHIE_E2E_GH=1: a private sandbox repo `<login>/pytechie-e2e-pr` (created once) becomes the fixture's
+ * `origin`, and a PR branch with one new file is made through the GitHub API (the fixture's working tree
+ * is not touched). Without it, the fixture has no remote.
+ */
+function setupGitHub() {
+  const git = (...a) => execFileSync('git', a, { cwd: project, stdio: 'pipe' }).toString().trim()
+  try { git('remote', 'remove', 'origin') } catch { /* none */ }
+  if (process.env.PYTECHIE_E2E_GH !== '1') return null
+  const ghc = (...a) => execFileSync('gh', a, { stdio: 'pipe', timeout: 60000 }).toString().trim()
+  const login = ghc('api', 'user', '-q', '.login')
+  const repo = `${login}/pytechie-e2e-pr`
+  try {
+    ghc('repo', 'view', repo, '--json', 'name')
+  } catch {
+    ghc('repo', 'create', repo, '--private', '--add-readme', '--description', 'PyTechie e2e sandbox for pull request tests (safe to delete)')
+  }
+  git('remote', 'add', 'origin', `https://github.com/${repo}.git`)
+  // pull requests left open by an earlier, failed run
+  for (const n of JSON.parse(ghc('pr', 'list', '-R', repo, '--state', 'open', '--json', 'number')).map((p) => p.number))
+    ghc('pr', 'close', String(n), '-R', repo, '--delete-branch')
+  const base = ghc('api', `repos/${repo}`, '-q', '.default_branch')
+  const sha = ghc('api', `repos/${repo}/git/ref/heads/${base}`, '-q', '.object.sha')
+  const branch = `e2e-pr-${Date.now()}`
+  ghc('api', '-X', 'POST', `repos/${repo}/git/refs`, '-f', `ref=refs/heads/${branch}`, '-f', `sha=${sha}`)
+  const content = Buffer.from('# E2E notes\nline two of the notes\nline three\n').toString('base64')
+  ghc('api', '-X', 'PUT', `repos/${repo}/contents/notes/${branch}.md`, '-f', 'message=Add e2e notes', '-f', `content=${content}`, '-f', `branch=${branch}`)
+  return { repo, base, branch }
+}
+
 const stopCompose = () => {
   try {
     execFileSync('docker', [...composeArgs, 'down', '-v'], { stdio: 'pipe', timeout: 120000 })
@@ -61,6 +91,11 @@ function fixture() {
     'main.py': 'import math\n\n\ndef area(r: float) -> float:\n    return math.pi * r ** 2\n\n\ndef main():\n    total = 0\n    for r in range(1, 4):\n        total += area(r)\n    print(f"total area: {total:.2f}")\n\n\nif __name__ == "__main__":\n    main()\n',
     'debug_me.py': 'def double(x):\n    return x * 2\n\n\ndef main():\n    data = [1, 2, 3]\n    total = 0\n    for v in data:\n        total += double(v)\n    label = "done"\n    print(label, total)\n\n\nif __name__ == "__main__":\n    main()\n',
     'lib/helpers.py': 'def helper():\n    return "helped"\n',
+    'pkg/sub/deep/mod.py': 'VALUE = 1\n',
+    'stubbed.py': 'def shout(s):\n    return s.upper()\n',
+    'stubbed.pyi': 'def shout(s: str) -> str: ...\n',
+    'shapes.py': 'class Shape:\n    def area(self):\n        return 0\n\n    def describe(self):\n        return "shape"\n\n\nclass Square(Shape):\n    def area(self):\n        return 4\n',
+    'deps.py': 'def work():\n    seen = []\n    total = 0\n    for i in range(3):\n        total += i\n        if i == 1:\n            seen.append(i)\n    return total, seen\n\n\nprint(f"result={work()}")\n',
     'use_helper.py': 'from helpers import helper\n\nprint(helper())\n',
     'lint_me.py': 'import os\nimport sys\n\n\nclass Greeter:\n    def _secret(self):\n        return 1\n\n    def hello(self):\n        return "hi"  # TODO: e2e todo item\n\n\n# NOTE: custom marker\nprint(sys.argv)\n',
     'plot.py': 'import matplotlib.pyplot as plt\n\nplt.plot([1, 4, 9, 16], marker="o")\nplt.title("squares")\nplt.show()\nprint("plotted")\n',
@@ -101,9 +136,9 @@ function fixture() {
     execFileSync(py, ['-m', 'pip', 'install', '-q', '--disable-pip-version-check', 'coverage'], { stdio: 'inherit' })
   }
   try {
-    execFileSync(py, ['-c', 'import fastapi'], { stdio: 'ignore' })
+    execFileSync(py, ['-c', 'import fastapi, jupyter_server, ipykernel'], { stdio: 'ignore' })
   } catch {
-    execFileSync(py, ['-m', 'pip', 'install', '-q', '--disable-pip-version-check', 'fastapi'], { stdio: 'inherit' })
+    execFileSync(py, ['-m', 'pip', 'install', '-q', '--disable-pip-version-check', 'fastapi', 'jupyter_server', 'ipykernel'], { stdio: 'inherit' })
   }
   execFileSync(py, ['-c', "import sqlite3; c = sqlite3.connect('data.sqlite'); c.execute('DROP TABLE IF EXISTS people'); c.execute('CREATE TABLE people (name TEXT, age INT)'); c.executemany('INSERT INTO people VALUES (?, ?)', [('Ada', 36), ('Alan', 41)]); c.commit()"], { cwd: project })
   writeFileSync(join(project, '.gitignore'), '.venv/\n.pytechie/\n__pycache__/\n*.sqlite\n')
@@ -149,6 +184,9 @@ async function step(name, fn) {
   } catch (e) {
     results.push(['FAIL', name, Date.now() - t, e.message.split('\n')[0]])
     console.log(`FAIL  ${name}: ${e.message.split('\n')[0]}`)
+    // the locator Playwright was waiting for
+    const waiting = e.message.split('\n').find((l) => /waiting for/.test(l))
+    if (waiting) console.log(`      ${waiting.trim()}`)
     await globalThis.__page?.screenshot({ path: join(shots, `FAIL-${results.length}.png`) }).catch(() => {})
     // a dialog left open by a failed step must not block every later step
     for (let i = 0; i < 2; i++) await globalThis.__page?.keyboard.press('Escape').catch(() => {})
@@ -157,6 +195,7 @@ async function step(name, fn) {
 
 fixture()
 const dockerOk = startCompose()
+const github = setupGitHub()
 // PYTECHIE_APP=dist/mac-arm64/PyTechie.app/Contents/MacOS/PyTechie runs the suite against the packaged app
 const packaged = process.env.PYTECHIE_APP
 const app = await electron.launch(
@@ -333,6 +372,54 @@ await step('Debugger: hit-count breakpoint, logpoint, inline values, set value, 
   await page.locator('.subtab', { hasText: 'Debugger' }).click()
 })
 
+await step('Debugger: dependent breakpoint, Mark Object (label in expressions), Jump to Cursor', async () => {
+  const goLine = async (n) => {
+    await page.locator('.editor-host .monaco-editor').first().click()
+    await page.keyboard.press('Meta+l')
+    await page.locator('.dialog input').fill(String(n))
+    await page.keyboard.press('Enter')
+  }
+  const varRow = (name) => page.locator('.tree-row', { has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) }).first()
+  await page.keyboard.press('Shift')
+  await page.keyboard.press('Shift')
+  await page.locator('.palette input').first().fill('deps.py')
+  await page.locator('.p-item', { hasText: 'deps.py' }).first().click()
+  await page.locator('.tab .name', { hasText: 'deps.py' }).waitFor({ timeout: 10000 })
+  await goLine(7)
+  await action('Toggle Line Breakpoint')
+  await goLine(5)
+  await action('Edit Breakpoint at Caret')
+  await page.locator('.dialog select').first().selectOption({ label: 'deps.py:7' })
+  await page.locator('.dialog .btn.primary', { hasText: 'Add Breakpoint' }).click()
+  await page.locator('.bp-glyph.dep').waitFor({ timeout: 5000 })
+  await page.keyboard.press('Control+d')
+  // line 5 runs twice before the master (line 7) is hit, so the first pause is at the master, i = 1
+  await varRow('i').filter({ hasText: /\b1$/ }).waitFor({ timeout: 60000 })
+  await action('Resume Program')
+  // the dependent breakpoint is live now: next pause at line 5 with i = 2
+  await varRow('i').filter({ hasText: /\b2$/ }).waitFor({ timeout: 20000 })
+  await varRow('seen').click({ button: 'right' })
+  await page.locator('.menu-item', { hasText: 'Mark Object' }).click()
+  await page.locator('.dialog input').first().fill('acc')
+  await page.locator('.dialog .btn.primary').click()
+  await varRow('seen').locator('.var-mark', { hasText: 'acc' }).waitFor({ timeout: 10000 })
+  await shot('43-debug-mark-dependent.png')
+  await page.locator('.subtab', { hasText: 'Console' }).click()
+  const ev = page.locator('input[placeholder^="Evaluate expression"]')
+  await ev.fill('len(acc_DebugLabel) + 100')
+  await ev.press('Enter')
+  await page.locator('.output', { hasText: '101' }).first().waitFor({ timeout: 10000 })
+  // jump to the return: `total += i` for i = 2 never runs, so the result keeps total = 1
+  await goLine(8)
+  await action('Jump to Cursor')
+  await page.waitForTimeout(800)
+  await action('Resume Program')
+  await page.locator('.output', { hasText: 'result=(1, [1])' }).first().waitFor({ timeout: 20000 })
+  await page.locator('.subtab', { hasText: 'Breakpoints' }).click()
+  await page.locator('.btn', { hasText: 'Remove All' }).click()
+  await page.locator('.subtab', { hasText: 'Debugger' }).click()
+})
+
 await step('Replace in Files keeps unsaved edits of open files', async () => {
   await page.locator('.tab .name', { hasText: 'main.py' }).click()
   await page.locator('.editor-host .monaco-editor').first().click()
@@ -397,6 +484,42 @@ await step('Notebook keeps unsaved outputs across tab switches', async () => {
   await page.locator('.cell .outputs', { hasText: 'rows 3' }).waitFor({ timeout: 3000 })
 })
 
+await step('Notebook on a Jupyter server: connect with a token, run all cells remotely, variables, disconnect', async () => {
+  const srv = spawn(join(project, '.venv/bin/python'), ['-m', 'jupyter', 'server', '--no-browser', '--ServerApp.ip=127.0.0.1', '--ServerApp.port=18888', '--ServerApp.token=e2e-token', `--ServerApp.root_dir=${project}`], { cwd: project, stdio: 'ignore' })
+  try {
+    for (let i = 0; ; i++) {
+      const ok = await fetch('http://127.0.0.1:18888/api/status?token=e2e-token').then((r) => r.ok).catch(() => false)
+      if (ok) break
+      if (i > 60) throw new Error('jupyter server did not start')
+      await page.waitForTimeout(500)
+    }
+    await page.locator('.tab .name', { hasText: 'analysis.ipynb' }).click()
+    await page.locator('.nb-kernel').click()
+    await page.locator('.menu-item', { hasText: 'Connect to Jupyter Server' }).click()
+    await page.locator('.dialog input').first().fill('http://127.0.0.1:18888/lab?token=e2e-token')
+    await page.locator('.dialog .btn.primary', { hasText: 'Connect' }).click()
+    await page.locator('.nb-kernel', { hasText: 'Jupyter: http://127.0.0.1:18888' }).waitFor({ timeout: 60000 })
+    await page.locator('.nb-kernel', { hasText: 'Idle' }).waitFor({ timeout: 60000 })
+    await page.locator('.nb-toolbar button[title="Clear all outputs"]').click()
+    await page.locator('.cell .outputs', { hasText: 'rows 3' }).waitFor({ state: 'detached', timeout: 5000 })
+    await page.locator('.nb-toolbar button[title="Run all"]').click()
+    await page.locator('.cell .outputs', { hasText: 'rows 3' }).waitFor({ timeout: 60000 })
+    await page.locator('.cell .outputs table').first().waitFor({ timeout: 10000 })
+    await shot('46-notebook-jupyter-server.png')
+    // the Variables view lists the remote kernel's DataFrame
+    await page.locator('.nb-toolbar button[title="Variables"]').click()
+    await page.locator('.var-table td', { hasText: /^df$/ }).first().waitFor({ timeout: 20000 })
+    await page.locator('.nb-kernel').click()
+    await page.locator('.menu-item', { hasText: 'Disconnect from' }).click()
+    await page.locator('.nb-kernel', { hasText: 'Jupyter:' }).waitFor({ state: 'detached', timeout: 30000 })
+    // the server's kernel was shut down
+    const kernels = await fetch('http://127.0.0.1:18888/api/kernels?token=e2e-token').then((r) => r.json())
+    if (kernels.length) throw new Error(`remote kernel still running: ${JSON.stringify(kernels)}`)
+  } finally {
+    srv.kill()
+  }
+})
+
 await step('Notebook outline, DataFrame chart view, variables filter and console history browser', async () => {
   await openTool(page, 'Structure')
   await page.locator('.nb-outline', { hasText: 'Sales analysis' }).waitFor({ timeout: 10000 })
@@ -423,6 +546,53 @@ await step('Notebook outline, DataFrame chart view, variables filter and console
   if ((await page.locator('.console-history-item').count()) !== 1) throw new Error('history search did not narrow the list')
   await page.locator('.dialog .btn.primary', { hasText: 'Execute' }).click()
   await page.locator('.console-history').waitFor({ state: 'detached', timeout: 5000 })
+})
+
+await step('Python Console: attach the debugger, pause in project code, detach keeps the console', async () => {
+  await page.keyboard.press('Shift')
+  await page.keyboard.press('Shift')
+  await page.locator('.palette input').first().fill('debug_me.py')
+  await page.locator('.p-item', { hasText: 'debug_me.py' }).first().click()
+  await page.locator('.tab .name', { hasText: 'debug_me.py' }).waitFor({ timeout: 10000 })
+  await page.locator('.editor-host .monaco-editor').first().click()
+  await page.keyboard.press('Meta+l')
+  await page.locator('.dialog input').fill('2')
+  await page.keyboard.press('Enter')
+  await action('Toggle Line Breakpoint')
+  await openTool(page, 'Python Console')
+  await page.locator('button[title="Attach Debugger"]').click()
+  // attaching opens the Debug window with a "Python Console" session; then go back to the console
+  await page.locator('.stripe button[title="Debug"].active').waitFor({ timeout: 30000 })
+  await openTool(page, 'Python Console')
+  await page.locator('button[title^="Debugger attached"]').waitFor({ timeout: 30000 })
+  await page.locator('.island .monaco-editor').last().click()
+  await page.keyboard.type('from debug_me import double')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('double(21)')
+  await page.keyboard.press('Enter')
+  // the debugger pauses inside double()
+  const varRow = (name) => page.locator('.tree-row', { has: page.locator('.name', { hasText: new RegExp(`^${name}$`) }) }).first()
+  await varRow('x').filter({ hasText: '21' }).waitFor({ timeout: 30000 })
+  await shot('44-console-debug.png')
+  await action('Resume Program')
+  await openTool(page, 'Python Console')
+  await page.locator('.console-entry', { hasText: '42' }).last().waitFor({ timeout: 15000 })
+  // detaching ends the debug session, not the console
+  await openTool(page, 'Debug')
+  await page.locator('.panel-head button[title="Stop"]').click()
+  await openTool(page, 'Python Console')
+  await page.locator('button[title="Attach Debugger"]').waitFor({ timeout: 10000 })
+  await page.locator('.island .monaco-editor').last().click()
+  await page.keyboard.type('print("console-still-alive")')
+  await page.keyboard.press('Enter')
+  await page.locator('.console-entry', { hasText: 'console-still-alive' }).last().waitFor({ timeout: 15000 })
+  await page.locator('.tab .name', { hasText: 'debug_me.py' }).click()
+  await page.locator('.editor-host .monaco-editor').first().click()
+  await page.keyboard.press('Meta+l')
+  await page.locator('.dialog input').fill('2')
+  await page.keyboard.press('Enter')
+  await action('Toggle Line Breakpoint')
+  await page.locator('.bp-glyph').first().waitFor({ state: 'detached', timeout: 5000 })
 })
 
 await step('Second window (opened from the .pml file) gets its own Python Console', async () => {
@@ -818,6 +988,24 @@ await step('Project view: Sources Root on PYTHONPATH, scopes, compare files, fol
   await page.locator('.menu-item', { hasText: 'Unmark Directory' }).click()
 })
 
+await step('Project view: compact middle packages and file nesting', async () => {
+  await openTool(page, 'Project')
+  await page.locator('.project-scope select').selectOption('project')
+  const name = (n) => page.locator('.tree-row .name', { hasText: new RegExp(`^${n.replace(/[./]/g, '\\$&')}$`) })
+  await name('pkg/sub/deep').waitFor({ timeout: 10000 })
+  if (await name('stubbed.pyi').count()) throw new Error('the nested .pyi is listed at the top level')
+  await page.locator('.tree-row').filter({ has: page.locator('.name', { hasText: /^stubbed\.py$/ }) }).locator('.nest-toggle').click()
+  await name('stubbed.pyi').waitFor({ timeout: 5000 })
+  await shot('42-project-compact-nesting.png')
+  const options = page.locator('.island').filter({ has: page.locator('.project-scope') }).locator('button[title="Options"]')
+  await options.click()
+  await page.locator('.menu-item', { hasText: 'Compact Middle Packages' }).click()
+  await name('pkg').waitFor({ timeout: 5000 })
+  await options.click()
+  await page.locator('.menu-item', { hasText: 'Compact Middle Packages' }).click()
+  await name('pkg/sub/deep').waitFor({ timeout: 5000 })
+})
+
 await step('Structure filters, Problems quick fix, TODO patterns and scopes', async () => {
   await page.keyboard.press('Shift')
   await page.keyboard.press('Shift')
@@ -857,6 +1045,23 @@ await step('Structure filters, Problems quick fix, TODO patterns and scopes', as
   await page.locator('.dialog input').first().fill('TODO, FIXME, XXX, HACK, BUG')
   await page.locator('.dialog .btn.primary').click()
   await page.locator('.subtab', { hasText: 'Project' }).first().click()
+})
+
+await step('Structure: show inherited members of base classes', async () => {
+  await page.keyboard.press('Shift')
+  await page.keyboard.press('Shift')
+  await page.locator('.palette input').first().fill('shapes.py')
+  await page.locator('.p-item', { hasText: 'shapes.py' }).first().click()
+  await page.locator('.tab .name', { hasText: 'shapes.py' }).waitFor({ timeout: 10000 })
+  await openTool(page, 'Structure')
+  await structurePanel().locator('button[title="View Options"]').click()
+  await page.locator('.menu-item', { hasText: 'Show Inherited' }).click()
+  await page.locator('.inherited-member', { hasText: 'describe' }).waitFor({ timeout: 20000 })
+  // area is overridden by Square, so it is not listed as inherited
+  if (await page.locator('.inherited-member', { hasText: /^area/ }).count()) throw new Error('overridden member listed as inherited')
+  await shot('45-structure-inherited.png')
+  await structurePanel().locator('button[title="View Options"]').click()
+  await page.locator('.menu-item', { hasText: 'Show Inherited' }).click()
 })
 
 await step('Bookmarks: mnemonic, description and list; ⌃digit jumps; Notifications timeline / by type', async () => {
@@ -916,6 +1121,45 @@ await step('Time Tracking tasks (active task in the status bar) and the Pull Req
   await openTool(page, 'Pull Requests')
   await page.locator('.panel-head', { hasText: 'Pull Requests' }).waitFor({ timeout: 5000 })
 })
+
+if (github)
+  await step('Pull Requests (GitHub sandbox): create, comment, line comment, review, approve refused, squash merge', async () => {
+    await openTool(page, 'Pull Requests')
+    await page.locator('.btn', { hasText: /^New$/ }).click()
+    await page.locator('input[placeholder="Head branch (pushed to GitHub)"]').fill(github.branch)
+    await page.locator('input[placeholder="Base branch"]').fill(github.base)
+    await page.locator('input[placeholder="Title"]').fill(`E2E review ${github.branch}`)
+    await page.locator('textarea[placeholder="Description (Markdown)"]').fill('Created by the **PyTechie** e2e suite.')
+    await page.locator('.btn', { hasText: 'Create Pull Request' }).click()
+    await page.locator('.pr-title', { hasText: `E2E review ${github.branch}` }).waitFor({ timeout: 60000 })
+    const number = Number((await page.locator('.pr-head .mono', { hasText: '#' }).first().textContent()).replace('#', ''))
+    // conversation comment
+    await page.locator('textarea[placeholder^="Leave a comment"]').fill('e2e conversation comment')
+    await page.locator('.pr-box .btn', { hasText: /^Comment$/ }).click()
+    await page.locator('.pr-comment', { hasText: 'e2e conversation comment' }).waitFor({ timeout: 60000 })
+    // a comment on line 2 of the changed file
+    await page.locator('.subtab', { hasText: /^Files \(\d+\)$/ }).click()
+    await page.locator('.pr-line.add', { hasText: 'line two of the notes' }).click()
+    await page.locator('.pr-inline-form textarea').fill('e2e line comment')
+    await page.locator('.pr-inline-form .btn', { hasText: 'Add Comment' }).click()
+    await page.locator('.pr-review-comment', { hasText: 'e2e line comment' }).waitFor({ timeout: 60000 })
+    await shot('40-pr-files.png')
+    // reviews: a comment review works; GitHub refuses approving your own pull request
+    await page.locator('.subtab', { hasText: /^Overview$/ }).click()
+    await page.locator('textarea[placeholder^="Leave a comment"]').fill('e2e review note')
+    await page.locator('.pr-box .btn', { hasText: /^Review$/ }).click()
+    await page.locator('.pr-review', { hasText: 'e2e review note' }).waitFor({ timeout: 60000 })
+    await page.locator('.pr-box .btn', { hasText: /^Approve$/ }).click()
+    await page.locator('.pr-error', { hasText: /own pull request/i }).waitFor({ timeout: 60000 })
+    await shot('41-pr-overview.png')
+    // squash merge and delete the branch
+    await page.locator('select[title="Merge method"]').selectOption('squash')
+    await page.locator('.pr-box .btn', { hasText: /^Merge$/ }).click()
+    await page.locator('.pr-state', { hasText: 'MERGED' }).waitFor({ timeout: 90000 })
+    const merged = JSON.parse(execFileSync('gh', ['pr', 'view', String(number), '-R', github.repo, '--json', 'state,comments,reviews'], { stdio: 'pipe' }).toString())
+    if (merged.state !== 'MERGED' || !merged.comments.some((c) => c.body === 'e2e conversation comment') || !merged.reviews.some((r) => r.body === 'e2e review note')) throw new Error(`GitHub state differs: ${JSON.stringify(merged).slice(0, 300)}`)
+    await page.locator('.btn', { hasText: '← Back' }).click()
+  })
 
 await step('Close project shows Welcome screen and New Project wizard', async () => {
   await page.locator('.toolbar .tb-widget').first().click()

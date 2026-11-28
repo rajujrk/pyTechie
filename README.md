@@ -34,8 +34,10 @@ one-click install, bookmarks (F3), back/forward navigation, preview tabs, sessio
 templates and before-launch tasks, pinned run tabs, stop all, clickable tracebacks, stdin input;
 pytest result tree with filters, statistics and rerun-failed-first; **debugpy** debugger
 (conditional, hit-count and log breakpoints, mute breakpoints, smart step into, run to cursor,
-inline values, set value, threads, library-frame filtering, attach to a listening process, watches,
-evaluate console); **Run with Coverage** for any configuration, test file or script (coverage.py):
+inline values, set value, threads, library-frame filtering, dependent breakpoints (inactive until
+another breakpoint is hit), Jump to Cursor (set next statement), Mark Object (labels shown in the
+variables and usable as `<label>_DebugLabel` in expressions), attach to a listening process or to the
+Python Console, watches, evaluate console); **Run with Coverage** for any configuration, test file or script (coverage.py):
 Coverage window with per-file percentages and missed lines, covered/missed lines marked in the editor
 gutter and overview ruler.
 
@@ -47,7 +49,9 @@ notifications collapsed.
 kernel restart/interrupt), Python Console with Variables, DataFrame/array viewer with statistics,
 Plots gallery (matplotlib `plt.show()` from runs, console and notebooks), DataFrame chart view
 (line/bar/scatter of any numeric columns), Variables filter (arrays & frames, collections, scalars),
-console history browser (⌥⌘E, kept per project), notebook outline in Structure, project templates for
+console history browser (⌥⌘E, kept per project), notebook outline in Structure, notebooks on a
+**Jupyter server** (connect with URL + token, run cells, variables, disconnect shuts the remote kernel
+down; tokens kept in the Keychain store), project templates for
 Data Science, scikit-learn, PyTorch (MPS), TensorFlow, Hugging Face, Claude LLM apps, FastAPI, Flask,
 Django, Streamlit; one-click ML package stacks; TensorBoard and Hugging Face Hub plugins; ML snippets.
 
@@ -80,7 +84,8 @@ ongoing-operation Continue/Abort banner.
 **Project view** — scopes (Project, Changed Files, Tests, Open Files), Always Select Opened File,
 ⌘-click multi-select with Compare Files and Compare with Editor, copy absolute / content-root path,
 file name and Python reference, Mark Directory as Sources Root (added to PYTHONPATH of runs), Test
-Sources Root or Excluded (skipped by Find in Files), Local History for folders.
+Sources Root or Excluded (skipped by Find in Files), Local History for folders, Compact Middle Packages
+(`a/b/c` chains in one row) and File Nesting (`x.pyi` under `x.py`, lock files under their manifest).
 
 **Tools** — integrated terminal (node-pty, venv auto-activated, split panes, renamable sessions), Git
 (status colors, commit with staging, diff viewer, rollback, branches, push/pull/fetch, clone, annotate
@@ -88,8 +93,8 @@ with blame, file and selection history, compare with branch),
 Search Everywhere (⇧⇧), Go to File/Symbol/Line, Find Action, Find & Replace in Files (ripgrep),
 **Problems** (file & whole project, severity filter, sort, per-problem quick fix / `# noqa` / rule
 docs), **TODO** (custom patterns, pattern filter, project / current file / changed files scope, group
-by directory), **Structure** (sort, show fields, show non-public, expand/collapse, autoscroll from
-source), Notifications, **Local History** (snapshots on open and save, diff and revert independent of
+by directory), **Structure** (sort, show fields, show non-public, show inherited members of base classes —
+resolved with jedi across modules —, expand/collapse, autoscroll from source), Notifications, **Local History** (snapshots on open and save, diff and revert independent of
 git), **Services** (runs grouped by status or configuration type, debug sessions, Python kernels,
 open database connections, and Docker: containers grouped by compose project with health, ports,
 start/stop/restart/pause, logs, inspect, shell in container and delete; compose project start/stop/
@@ -103,7 +108,9 @@ ML Snippets, Requirements Tools, Theme Pack, **Endpoints** (FastAPI/Starlette/Fl
 with `ast`, jump to handler, test GET, generate `.http` requests for the routes, export a FastAPI
 app's OpenAPI schema), **Profiler** (cProfile statistics, call graph of callers/callees, flame graph
 with zoom), **Time Tracking** (active time per day, file and task; the active task shows in the status
-bar), **Pull Requests** (GitHub PRs via `gh`: list, diff, checkout, open).
+bar), **Pull Requests** (GitHub PRs via `gh`: create, list by state, details with description and
+conversation, comment, review / approve / request changes, changed files with line comments, checks,
+merge / squash / rebase with branch deletion, ready for review, close / reopen, checkout).
 
 ## Tests
 

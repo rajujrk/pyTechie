@@ -535,3 +535,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; m
 .bookmark-glyph.bm-Z::before { content: 'Z'; }
 .bookmark-mnemonic { font: 700 10px/16px var(--mono); min-width: 16px; text-align: center; border-radius: 4px; background: color-mix(in srgb, var(--accent-2) 22%, transparent); color: var(--accent-2); flex-shrink: 0; }
 .bookmark-group, .notice-group { display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
+
+.nest-toggle { display: inline-flex; cursor: pointer; }
+.tree-row.inherited-member .name { color: var(--text-faint); font-style: italic; }
+.bp-glyph.dep::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; border: 1.5px dashed var(--panel); }
+.var-mark { margin-left: 4px; font-size: 10.5px; }

@@ -6,11 +6,45 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Bookmark as BookmarkT, FileEntry } from '../../../../shared/types'
 import { basename, dirname, invoke, joinPath, relPath } from '../../api'
 import { executeCommand } from '../../commands'
-import { currentFile, openFile, openVirtualTab, saveAll } from '../../services/editor'
+import { currentFile, modelFor, openFile, openVirtualTab, saveAll } from '../../services/editor'
 import { fileConfig, run } from '../../services/run'
 import { errorText, getState, notify, openDialog, setState, showTool, updateProjectCfg, useStore, type OutlineItem } from '../../store'
 import { Empty, FileIcon, PanelHead, showMenu, Twisty } from '../common'
 import { revealCell, useNbOutline } from '../Notebook'
+
+/** File nesting: files with the same base name (or a fixed companion) fold under their parent file. */
+const NEST_SUFFIX: Array<[string, string[]]> = [
+  ['.py', ['.pyi']],
+  ['.ts', ['.js', '.js.map', '.d.ts']],
+  ['.tsx', ['.js', '.js.map']],
+  ['.scss', ['.css', '.css.map']],
+  ['.less', ['.css', '.css.map']]
+]
+const NEST_NAMES: Record<string, string[]> = {
+  'pyproject.toml': ['poetry.lock', 'uv.lock', 'pdm.lock'],
+  Pipfile: ['Pipfile.lock'],
+  'package.json': ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml'],
+  'requirements.txt': ['requirements.lock'],
+  Dockerfile: ['.dockerignore']
+}
+function nestFiles(list: FileEntry[]): { byParent: Map<string, FileEntry[]>; nested: Set<string> } {
+  const byName = new Map(list.filter((e) => !e.isDir).map((e) => [e.name, e]))
+  const byParent = new Map<string, FileEntry[]>()
+  const nested = new Set<string>()
+  const add = (parent: FileEntry, childName: string): void => {
+    const c = byName.get(childName)
+    if (!c || c === parent || nested.has(c.path) || nested.has(parent.path)) return
+    nested.add(c.path)
+    byParent.set(parent.path, [...(byParent.get(parent.path) ?? []), c])
+  }
+  for (const e of list) {
+    if (e.isDir) continue
+    for (const n of NEST_NAMES[e.name] ?? []) add(e, n)
+    for (const [suffix, kids] of NEST_SUFFIX)
+      if (e.name.endsWith(suffix)) for (const k of kids) add(e, e.name.slice(0, -suffix.length) + k)
+  }
+  return { byParent, nested }
+}
 
 const EXCLUDED = new Set(['.venv', 'venv', 'env', 'node_modules', '__pycache__', '.pytest_cache', '.ruff_cache', '.mypy_cache', 'dist', 'build', '.pytechie'])
 
@@ -42,6 +76,9 @@ export function ProjectView(): JSX.Element {
     localStorage.setItem(`pytechie.scope:${project.root}`, v)
   }
   const [autoscroll, setAutoscroll] = useState(() => localStorage.getItem('pytechie.autoscrollFromSource') === '1')
+  const [compact, setCompact] = useState(() => localStorage.getItem('pytechie.compactPackages') !== '0')
+  const [nesting, setNesting] = useState(() => localStorage.getItem('pytechie.fileNesting') !== '0')
+  const loading = useRef(new Set<string>())
   const [allFiles, setAllFiles] = useState<string[]>([])
   const [scratchDir, setScratchDir] = useState('')
   const ref = useRef<HTMLDivElement>(null)
@@ -88,7 +125,7 @@ export function ProjectView(): JSX.Element {
   const reveal = async (path: string): Promise<void> => {
     if (!path.startsWith(project.root)) return
     const parts = relPath(project.root, path).split('/')
-    const next = new Set(expanded)
+    const next = withRoot()
     let cur = project.root
     for (const p of parts.slice(0, -1)) {
       cur = joinPath(cur, p)
@@ -115,12 +152,14 @@ export function ProjectView(): JSX.Element {
     return m
   }, [git.files, project.root])
 
+  // an empty set means "root open"; make that explicit before adding to it, or the root would collapse
+  const withRoot = (): Set<string> => new Set(expanded.size ? expanded : [project.root])
   const toggle = (dir: string): void => {
-    const next = new Set(expanded)
+    const next = withRoot()
     if (next.has(dir)) next.delete(dir)
     else {
       next.add(dir)
-      if (!children[dir]) void load(dir)
+      if (!children[dir] && !dir.startsWith('nest:')) void load(dir)
     }
     setExpanded(next)
   }
@@ -185,14 +224,42 @@ export function ProjectView(): JSX.Element {
     ])
   }
 
-  const rows: Array<{ entry: FileEntry; depth: number; readonly?: boolean }> = []
+  // Compact Middle Packages: a directory whose only entry is a directory shows as one row (a/b/c)
+  const compactEntry = (e: FileEntry): FileEntry => {
+    if (!compact || !e.isDir) return e
+    let cur = e
+    let name = e.name
+    for (let i = 0; i < 32; i++) {
+      const kids = children[cur.path]
+      if (!kids || kids.length !== 1 || !kids[0].isDir) break
+      cur = kids[0]
+      name = `${name}/${cur.name}`
+    }
+    return cur === e ? e : { ...cur, name }
+  }
+  const rows: Array<{ entry: FileEntry; depth: number; readonly?: boolean; nestKids?: number }> = []
   const walk = (dir: string, depth: number, readonly = false): void => {
-    for (const e of children[dir] ?? []) {
-      rows.push({ entry: e, depth, readonly })
+    const list = children[dir] ?? []
+    const nest = nesting ? nestFiles(list) : null
+    for (const raw of list) {
+      if (nest?.nested.has(raw.path)) continue
+      const e = compactEntry(raw)
+      const kids = nest?.byParent.get(raw.path)
+      rows.push({ entry: e, depth, readonly, nestKids: kids?.length })
       if (e.isDir && expanded.has(e.path)) walk(e.path, depth + 1, readonly)
+      else if (kids && expanded.has(`nest:${raw.path}`)) for (const c of kids) rows.push({ entry: c, depth: depth + 1, readonly })
     }
   }
   const rootEntry: FileEntry = { name: project.name, path: project.root, isDir: true }
+  // compacting needs to know what a visible directory contains: load it ahead (once)
+  useEffect(() => {
+    if (!compact) return
+    for (const r of rows)
+      if (r.entry.isDir && !r.readonly && !children[r.entry.path] && !loading.current.has(r.entry.path) && !EXCLUDED.has(r.entry.name.split('/').pop() ?? '')) {
+        loading.current.add(r.entry.path)
+        void load(r.entry.path)
+      }
+  })
   rows.push({ entry: rootEntry, depth: 0 })
   if (expanded.has(project.root) || !expanded.size) walk(project.root, 1)
   const extRoot: FileEntry = { name: 'External Libraries', path: `ext:${sitePackages}`, isDir: true }
@@ -251,8 +318,9 @@ export function ProjectView(): JSX.Element {
     } else void openFile(entry.path).then(() => showTool('history'))
   }
 
-  const renderRow = (entry: FileEntry, depth: number, opts: { readonly?: boolean; icon?: JSX.Element; meta?: string } = {}): JSX.Element => {
+  const renderRow = (entry: FileEntry, depth: number, opts: { readonly?: boolean; icon?: JSX.Element; meta?: string; nestKids?: number } = {}): JSX.Element => {
     const open = expanded.has(entry.path) || (entry.path === project.root && !expanded.size)
+    const nestOpen = expanded.has(`nest:${entry.path}`)
     const g = gitMap.get(entry.path)
     const role = entry.isDir ? roleOf(entry.path) : null
     return (
@@ -280,7 +348,13 @@ export function ProjectView(): JSX.Element {
         onContextMenu={(e) => !opts.readonly && fileMenu(e, entry)}
         title={entry.path}
       >
-        {entry.isDir ? <Twisty open={open} /> : <span className="twisty" />}
+        {entry.isDir ? (
+          <Twisty open={open} />
+        ) : opts.nestKids ? (
+          <span className="nest-toggle" title="Show nested files" onClick={(e) => (e.stopPropagation(), toggle(`nest:${entry.path}`))}><Twisty open={nestOpen} /></span>
+        ) : (
+          <span className="twisty" />
+        )}
         {opts.icon ?? <FileIcon path={entry.path} isDir={entry.isDir} open={open} />}
         <span className="name" style={{ fontWeight: depth === 0 ? 600 : undefined, color: activePath === entry.path ? 'var(--accent)' : undefined }}>{entry.name}</span>
         {(opts.meta || depth === 0 || role) && <span className="meta">{opts.meta ?? (role ? { source: 'sources root', test: 'test sources root', excluded: 'excluded' }[role] : project.root.replace(/^\/Users\/[^/]+/, '~'))}</span>}
@@ -309,7 +383,10 @@ export function ProjectView(): JSX.Element {
         <button className="icon-btn sm" title="Collapse all" onClick={() => setExpanded(new Set([project.root]))}><ChevronsDownUp size={14} /></button>
         <button className="icon-btn sm" title="Refresh" onClick={() => { void load(project.root); expanded.forEach((d) => void load(d)) }}><RefreshCw size={13} /></button>
         <button className="icon-btn sm" title="Options" onClick={(e) => showMenu(e, [
-          { label: 'Always Select Opened File', icon: autoscroll ? <Check size={13} /> : undefined, run: () => { localStorage.setItem('pytechie.autoscrollFromSource', autoscroll ? '0' : '1'); setAutoscroll(!autoscroll) } }
+          { label: 'Always Select Opened File', icon: autoscroll ? <Check size={13} /> : undefined, run: () => { localStorage.setItem('pytechie.autoscrollFromSource', autoscroll ? '0' : '1'); setAutoscroll(!autoscroll) } },
+          'sep',
+          { label: 'Compact Middle Packages', icon: compact ? <Check size={13} /> : undefined, run: () => { localStorage.setItem('pytechie.compactPackages', compact ? '0' : '1'); setCompact(!compact) } },
+          { label: 'File Nesting', icon: nesting ? <Check size={13} /> : undefined, run: () => { localStorage.setItem('pytechie.fileNesting', nesting ? '0' : '1'); setNesting(!nesting) } }
         ])}><Settings2 size={13} /></button>
       </PanelHead>
       <div className="project-scope">
@@ -347,7 +424,7 @@ export function ProjectView(): JSX.Element {
         </div>
       ) : (
       <div className="panel-body tree" ref={ref} tabIndex={0}>
-        {rows.map(({ entry, depth }) => renderRow(entry, depth))}
+        {rows.map(({ entry, depth, nestKids }) => renderRow(entry, depth, { nestKids }))}
         {sitePackages && renderRow(extRoot, 0, { readonly: true, icon: <Library size={15} style={{ color: 'var(--accent-2)' }} />, meta: interpreter?.label })}
         {sitePackages && expanded.has(extRoot.path) && subtree(sitePackages, 1)}
         {scratchDir && renderRow(scratchRoot, 0, { readonly: true, icon: <StickyNote size={15} style={{ color: 'var(--warn)' }} />, meta: ' ' })}
@@ -368,9 +445,9 @@ export function StructureView(): JSX.Element {
   const [q, setQ] = useState('')
   const [opt, setOptState] = useState(() => {
     try {
-      return { sort: false, fields: true, nonPublic: true, autoscroll: true, ...JSON.parse(localStorage.getItem('pytechie.structure') || '{}') } as { sort: boolean; fields: boolean; nonPublic: boolean; autoscroll: boolean }
+      return { sort: false, fields: true, nonPublic: true, autoscroll: true, inherited: false, ...JSON.parse(localStorage.getItem('pytechie.structure') || '{}') } as { sort: boolean; fields: boolean; nonPublic: boolean; autoscroll: boolean; inherited: boolean }
     } catch {
-      return { sort: false, fields: true, nonPublic: true, autoscroll: true }
+      return { sort: false, fields: true, nonPublic: true, autoscroll: true, inherited: false }
     }
   })
   const setOpt = (p: Partial<typeof opt>): void => setOptState((o) => {
@@ -380,6 +457,22 @@ export function StructureView(): JSX.Element {
   })
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const body = useRef<HTMLDivElement>(null)
+  // "Show Inherited": members of base classes (resolved by jedi, across modules), per `Class@line`
+  type Inherited = { name: string; kind: string; from: string; path: string | null; line: number; column: number }
+  const [inherited, setInherited] = useState<Record<string, Inherited[]>>({})
+  useEffect(() => {
+    if (!opt.inherited || !file?.endsWith('.py')) return setInherited({})
+    const model = modelFor(file)
+    if (!model) return
+    const s = getState()
+    let live = true
+    void invoke<Record<string, Inherited[]>>('insight:request', 'inherited', { source: model.getValue(), path: file, root: s.project?.root, python: s.interpreter?.path })
+      .then((r) => live && setInherited(r ?? {}))
+      .catch(() => live && setInherited({}))
+    return () => {
+      live = false
+    }
+  }, [opt.inherited, file, outline])
   useEffect(() => {
     // "Autoscroll from Source": keep the symbol under the caret visible
     if (opt.autoscroll) body.current?.querySelector('.tree-row.sel')?.scrollIntoView({ block: 'nearest' })
@@ -387,7 +480,7 @@ export function StructureView(): JSX.Element {
   if (file?.endsWith('.ipynb')) return <NotebookStructure path={file} />
   if (!file || !file.endsWith('.py')) return (<><PanelHead /><Empty title="Structure is available for Python files and notebooks" /></>)
   const key = (it: OutlineItem): string => `${it.name}:${it.line}`
-  const shown = (it: OutlineItem): boolean => (opt.fields || !['field', 'variable'].includes(it.kind)) && (opt.nonPublic || !/^_(?!_.*__$)/.test(it.name))
+  const shown = (it: Pick<OutlineItem, 'kind' | 'name'>): boolean => (opt.fields || !['field', 'variable'].includes(it.kind)) && (opt.nonPublic || !/^_(?!_.*__$)/.test(it.name))
   const match = (it: OutlineItem): boolean => shown(it) && (!q || it.name.toLowerCase().includes(q.toLowerCase()) || it.children.some(match))
   const all = (items: OutlineItem[]): string[] => items.flatMap((i) => (i.children.length ? [key(i), ...all(i.children)] : []))
   const render = (items: OutlineItem[], depth: number): JSX.Element[] => {
@@ -398,6 +491,7 @@ export function StructureView(): JSX.Element {
       const active = line >= it.line && line <= it.endLine && !it.children.some((c) => line >= c.line && line <= c.endLine)
       const kids = it.children.filter(match)
       const open = !!q || !collapsed.has(key(it))
+      const inh = it.kind === 'class' && opt.inherited ? (inherited[`${it.name}@${it.line}`] ?? []).filter(shown) : []
       return [
         <div key={key(it)} className={`tree-row${active ? ' sel' : ''}`} style={{ paddingLeft: 4 + depth * 16 }} onClick={() => void openFile(file, { line: it.line, column: it.column + 1 })}>
           {kids.length ? <span onClick={(e) => { e.stopPropagation(); setCollapsed((c) => { const n = new Set(c); if (n.has(key(it))) n.delete(key(it)); else n.add(key(it)); return n }) }}><Twisty open={open} /></span> : <span className="twisty" />}
@@ -405,7 +499,20 @@ export function StructureView(): JSX.Element {
           <span className="name" style={{ opacity: it.name.startsWith('_') && !it.name.endsWith('__') ? 0.75 : 1 }}>{it.name}</span>
           {it.detail && <span className="meta">{it.detail}</span>}
         </div>,
-        ...(open ? render(it.children, depth + 1) : [])
+        ...(open ? render(it.children, depth + 1) : []),
+        ...(open
+          ? inh.map((m) => {
+              const [mb, mc] = KIND_BADGE[m.kind] ?? ['•', 'var(--text-dim)']
+              return (
+                <div key={`inh:${key(it)}:${m.from}.${m.name}`} className="tree-row inherited-member" style={{ paddingLeft: 4 + (depth + 1) * 16 }} title={`Inherited from ${m.from}${m.path ? `\n${m.path}:${m.line}` : ''}`} onClick={() => m.path && void openFile(m.path, { line: m.line, column: m.column + 1 })}>
+                  <span className="twisty" />
+                  <span style={{ width: 16, height: 16, borderRadius: 4, display: 'grid', placeItems: 'center', fontSize: 10, fontWeight: 700, background: `color-mix(in srgb, ${mc} 12%, transparent)`, color: mc, flexShrink: 0, opacity: 0.7 }}>{mb}</span>
+                  <span className="name">{m.name}</span>
+                  <span className="meta">↑ {m.from}</span>
+                </div>
+              )
+            })
+          : [])
       ]
     })
   }
@@ -420,6 +527,7 @@ export function StructureView(): JSX.Element {
         <button className="icon-btn sm" title="View Options" onClick={(e) => showMenu(e, [
           { label: 'Show Fields', icon: check(opt.fields), run: () => setOpt({ fields: !opt.fields }) },
           { label: 'Show Non-Public', icon: check(opt.nonPublic), run: () => setOpt({ nonPublic: !opt.nonPublic }) },
+          { label: 'Show Inherited', icon: check(opt.inherited), run: () => setOpt({ inherited: !opt.inherited }) },
           { label: 'Sort Alphabetically', icon: check(opt.sort), run: () => setOpt({ sort: !opt.sort }) },
           'sep',
           { label: 'Autoscroll from Source', icon: check(opt.autoscroll), run: () => setOpt({ autoscroll: !opt.autoscroll }) }

@@ -8,7 +8,7 @@ import { getViewer } from '../plugins/host'
 import { closeTab, ensureModel, getViewState, headContent, modelFor, revealNow, saveViewState, setActiveEditor } from '../services/editor'
 import { closeAnnotations, showInLog, useBlame, annotate as reannotate } from '../services/git'
 import { scheduleAnalysis } from '../services/python'
-import { editBreakpoint, fileConfig, frameLocals, run, runToCursor, setBreakpoint, toggleBreakpoint } from '../services/run'
+import { editBreakpoint, fileConfig, frameLocals, jumpToCursor, run, runToCursor, setBreakpoint, toggleBreakpoint } from '../services/run'
 import { getState, openDialog, setState, showTool, useStore, type Tab } from '../store'
 import { FileIcon, showMenu } from './common'
 import { Notebook } from './Notebook'
@@ -231,6 +231,7 @@ function CodeEditor({ path, visible }: { path: string | null; visible: boolean }
             { label: bp ? 'Edit Breakpoint…' : 'Add Breakpoint with Properties…', keys: '⇧⌘F8', run: () => void editBreakpoint(p, line) },
             ...(bp ? [{ label: bp.enabled === false ? 'Enable Breakpoint' : 'Disable Breakpoint', run: () => void setBreakpoint(p, line, { enabled: bp.enabled === false ? undefined : false }) }] : []),
             { label: 'Run to Cursor', keys: '⌥F9', disabled: getState().debug.status !== 'stopped', run: () => void runToCursor(p, line) },
+            { label: 'Jump to Cursor', disabled: getState().debug.status !== 'stopped', run: () => void jumpToCursor(p, line) },
             'sep',
             { label: 'Toggle Bookmark', keys: 'F3', run: () => void executeCommand('bookmark.toggle') }
           ])
@@ -403,8 +404,8 @@ function CodeEditor({ path, visible }: { path: string | null; visible: boolean }
     if (!path) return
     const glyphs: monaco.editor.IModelDeltaDecoration[] = []
     for (const b of breakpoints ?? []) {
-      const what = [b.condition && `when \`${b.condition}\``, b.logMessage && `logs \`${b.logMessage}\` (does not suspend)`, b.hitCondition && `hit count \`${b.hitCondition}\``].filter(Boolean).join(', ')
-      const cls = `bp-glyph${b.condition || b.hitCondition ? ' cond' : ''}${b.logMessage ? ' log' : ''}${b.enabled === false ? ' disabled' : ''}${muted ? ' muted' : ''}`
+      const what = [b.condition && `when \`${b.condition}\``, b.logMessage && `logs \`${b.logMessage}\` (does not suspend)`, b.hitCondition && `hit count \`${b.hitCondition}\``, b.dependsOn && `waits for ${basename(b.dependsOn.path)}:${b.dependsOn.line}`].filter(Boolean).join(', ')
+      const cls = `bp-glyph${b.condition || b.hitCondition ? ' cond' : ''}${b.logMessage ? ' log' : ''}${b.dependsOn ? ' dep' : ''}${b.enabled === false ? ' disabled' : ''}${muted ? ' muted' : ''}`
       glyphs.push({ range: new monaco.Range(b.line, 1, b.line, 1), options: { glyphMarginClassName: cls, glyphMarginHoverMessage: { value: `${b.logMessage ? 'Logpoint' : 'Breakpoint'}${what ? ` ${what}` : ''}${b.enabled === false ? ' — disabled' : ''}${muted ? ' — muted' : ''}` }, stickiness: 1 } })
     }
     const hasBp = (l: number): boolean => (breakpoints ?? []).some((b) => b.line === l)

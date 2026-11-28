@@ -113,25 +113,26 @@ Carried to Phase 3: debugger force return, mark object and dependent breakpoints
 compact middle packages and file nesting; Structure "show inherited"; attach the debugger to the
 Python Console; Jupyter server connect.
 
-## Phase 3 — in progress
+## Phase 3 — done
 
-Done (verified by `e2e/smoke.mjs`, 44 steps on the dev build and the packaged app):
-- **Coverage** is a core run mode: Run with Coverage for configurations, test files and scripts
-  (`coverage run` wraps the normal run, so env, PYTHONPATH, before-launch tasks and the test tree
-  apply), Coverage tool window, covered/missed lines in the editor gutter and overview ruler. The
-  Coverage plugin was folded into core.
-- **Profiler**: call graph (callers / function / callees with times) and a flame graph rebuilt from
-  cProfile caller data, with zoom.
-- **Endpoints / HTTP Client**: `.http` request files (`###` requests, `@variables`, run one or all),
-  requests generated from the discovered routes (path parameters become variables), OpenAPI export
-  of a FastAPI app.
-- **Bookmarks**: mnemonics (⌥F3, ⌃digit to jump), descriptions, named lists.
-- **Notifications**: timeline (by day) or by type, type filters, repeated notifications collapsed.
-- **Time Tracking**: tasks; tracked time goes to the active task, shown in the status bar.
-
-Open:
-- **Pull Requests review** (comments, approve, merge): needs the GitHub CLI (`gh`), which is not
-  installed on the build machine, so it could not be exercised yet.
-- Carried from Phase 2: debugger force return, mark object, dependent breakpoints; Project view
-  compact middle packages and file nesting; Structure "show inherited"; attach the debugger to the
-  Python Console; Jupyter server connect.
+Verified by `e2e/smoke.mjs` (50 steps on the dev build and the packaged app; the GitHub step runs with
+`PYTECHIE_E2E_GH=1` against a private sandbox repo `<login>/pytechie-e2e-pr`), Vitest and the Python
+unit tests.
+- **Coverage** is a core run mode: Run with Coverage for configurations, test files and scripts,
+  Coverage tool window, covered/missed lines in the editor gutter and overview ruler.
+- **Profiler**: call graph (callers / function / callees with times) and a flame graph with zoom.
+- **Endpoints / HTTP Client**: `.http` request files, requests generated from routes, OpenAPI export.
+- **Pull Requests**: create, conversation, comment, review (comment / approve / request changes),
+  line comments on changed files, checks, merge (merge / squash / rebase, delete branch), ready for
+  review, close / reopen. GitHub refuses approving your own PR; the error is shown in place.
+- **Bookmarks** (mnemonics, descriptions, lists), **Notifications** (timeline / by type, filters,
+  collapsed repeats), **Time Tracking** tasks.
+- Carried from Phase 2:
+  - Debugger: dependent breakpoints, Jump to Cursor (debugpy has no force return; jumping to a line is
+    the Python equivalent), Mark Object with `<label>_DebugLabel` in expressions, attach to the Python
+    Console (debugpy listens inside the console process; detaching keeps the console running). Attach
+    now talks DAP directly to the listening debugpy adapter.
+  - Project view: Compact Middle Packages, File Nesting.
+  - Structure: Show Inherited.
+  - Jupyter server connect (REST + kernel channels, messaging v5). The data viewer (paged table) still
+    needs a local kernel; remote variables show their repr.
