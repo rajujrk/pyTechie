@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.csv",
+  "name": "CSV / TSV Viewer",
+  "version": "1.0.0",
+  "description": "Opens .csv and .tsv files as a sortable, filterable table, and loads them into pandas in one click.",
+  "author": "PyTechie",
+  "main": "index.js"
+}

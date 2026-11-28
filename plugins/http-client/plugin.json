@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.http",
+  "name": "HTTP Client",
+  "version": "1.0.0",
+  "description": "Send HTTP requests to your APIs (FastAPI, Flask, model servers) and inspect responses.",
+  "author": "PyTechie",
+  "main": "index.js"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.sqlite",
+  "name": "SQLite Browser",
+  "version": "1.0.0",
+  "description": "Browse tables and run SQL against .sqlite / .db files (read-only by default).",
+  "author": "PyTechie",
+  "main": "index.js"
+}

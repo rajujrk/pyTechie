@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.pullrequests",
+  "name": "Pull Requests",
+  "version": "1.0.0",
+  "description": "Lists, diffs, checks out and opens GitHub pull requests for the project (uses the GitHub CLI, gh).",
+  "author": "PyTechie",
+  "main": "index.js"
+}

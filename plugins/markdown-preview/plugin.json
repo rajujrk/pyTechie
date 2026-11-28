@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.markdown",
+  "name": "Markdown Preview",
+  "version": "1.0.0",
+  "description": "Live rendered preview of the Markdown file you are editing.",
+  "author": "PyTechie",
+  "main": "index.js"
+}

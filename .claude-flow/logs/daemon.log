@@ -1,0 +1,12 @@
+[2026-11-28T17:56:12.180Z] [INFO] AI workers disabled (default) - all workers run local-only. Enable with `daemon start --headless`, daemon.aiWorkers.enabled=true in ~/.claude-flow/config.json (a project config cannot enable it), or RUFLO_DAEMON_AI_WORKERS=1 (#2661)
+[2026-11-28T17:56:12.181Z] [INFO] Scheduled map (interval: 900s, first run in 0s)
+[2026-11-28T17:56:12.181Z] [INFO] Scheduled audit (interval: 600s, first run in 120s)
+[2026-11-28T17:56:12.181Z] [INFO] Scheduled optimize (interval: 900s, first run in 240s)
+[2026-11-28T17:56:12.181Z] [INFO] Scheduled consolidate (interval: 1800s, first run in 360s)
+[2026-11-28T17:56:12.182Z] [INFO] Scheduled testgaps (interval: 1200s, first run in 480s)
+[2026-11-28T17:56:12.182Z] [INFO] Scheduled backup (interval: 86400s, first run in 600s)
+[2026-11-28T17:56:12.182Z] [INFO] Scheduled harness (interval: 21600s, first run in 720s)
+[2026-11-28T17:56:12.182Z] [INFO] Lifecycle monitor active (workspace-removal, ttl=43200s, idle=1800s)
+[2026-11-28T17:56:12.199Z] [INFO] Daemon started (PID: 22153, CPUs: 8, workers: 7, maxCpuLoad: 6.4, minFreeMemoryPercent: 5%)
+[2026-11-28T17:56:12.201Z] [INFO] Worker map deferred: Memory too low: 0.6% free
+[2026-11-28T17:58:12.189Z] [INFO] Worker audit deferred: CPU load too high: 7.87

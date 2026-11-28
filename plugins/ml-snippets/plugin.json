@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.mlsnippets",
+  "name": "ML Snippets",
+  "version": "1.0.0",
+  "description": "Insert production-ready code for common ML tasks: training loops, datasets, pipelines, EDA, fine-tuning and LLM calls.",
+  "author": "PyTechie",
+  "main": "index.js"
+}

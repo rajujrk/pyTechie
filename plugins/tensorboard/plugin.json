@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.tensorboard",
+  "name": "TensorBoard",
+  "version": "1.0.0",
+  "description": "Launches TensorBoard for a log directory with the project interpreter and embeds it in a tool window.",
+  "author": "PyTechie",
+  "main": "index.js"
+}
