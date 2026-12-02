@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build · PyTechie Docs</title>
+<meta name="description" content="Build PyTechie from source on macOS, Windows and Linux: prerequisites, commands, the installers each build writes, GitHub Actions, what differs per system and troubleshooting.">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="build">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie <small>Docs</small><span class="ver">v<span data-count="version">1.0.0</span></span></a>
+  <nav class="nav" aria-label="Primary"><a href="tutorial.html" data-page="tutorial">Tutorial</a><a href="build.html" data-page="build">Build</a><a href="features.html" data-page="features">Features</a><a href="plugins.html" data-page="plugins">Plugin API</a><a href="mcp.html" data-page="mcp">MCP server</a><a href="shortcuts.html" data-page="shortcuts">Shortcuts</a><a href="settings.html" data-page="settings">Settings</a></nav>
+  <button class="search-btn" type="button" aria-label="Search the docs (press Shift twice)"><i data-icon="search"></i><span>Search the docs</span><span class="keys"><kbd>⇧</kbd><kbd>⇧</kbd></span></button>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><i data-icon="menu"></i></button>
+</div></header>
+
+<div class="doc two">
+  <aside class="sidebar" aria-label="Build sections">
+    <button class="sidebar-toggle" type="button" aria-expanded="false">Build <i data-icon="chevron"></i></button>
+    <nav>
+      <h2>Build</h2>
+      <a href="#system" data-spy="system">Build on your system</a>
+      <a href="#arch" data-spy="arch">Other processors and formats</a>
+      <a href="#ci" data-spy="ci">All systems with GitHub Actions</a>
+      <a href="#publish" data-spy="publish">Put installers on the download page</a>
+      <a href="#how" data-spy="how">What the build does</a>
+      <h2>Using it</h2>
+      <a href="#differences" data-spy="differences">What differs on Windows and Linux</a>
+      <a href="#limits" data-spy="limits">Known limits</a>
+      <a href="#trouble" data-spy="trouble">Troubleshooting</a>
+    </nav>
+  </aside>
+
+  <main id="main" class="content">
+    <header>
+      <h1>Build for macOS, Windows and Linux</h1>
+      <p>PyTechie is built from source into a native installer for each system: a disk image on macOS, a Setup program on Windows, an AppImage and a .deb package on Linux. Build each one on the system it is for, or let GitHub Actions build all of them.</p>
+    </header>
+
+    <div class="prose">
+      <div class="note tip"><i data-icon="download"></i><p>Just want to use PyTechie? <a href="index.html#download">Download it</a> for Windows, macOS or Linux. This page is for building it yourself.</p></div>
+
+      <h2 id="system">Build on your system</h2>
+      <p>Pick your system. This page remembers the choice, and the <a href="shortcuts.html">Shortcuts</a> page shows that system's keys.</p>
+      <div class="chips os-tabs" role="tablist" aria-label="Operating system" data-os-tabs>
+        <button class="chip" type="button" role="tab" id="tab-mac" data-os="mac" aria-controls="panel-mac" aria-selected="true">macOS</button>
+        <button class="chip" type="button" role="tab" id="tab-win" data-os="win" aria-controls="panel-win" aria-selected="false" tabindex="-1">Windows</button>
+        <button class="chip" type="button" role="tab" id="tab-linux" data-os="linux" aria-controls="panel-linux" aria-selected="false" tabindex="-1">Linux</button>
+      </div>
+
+      <section class="os-panel" role="tabpanel" id="panel-mac" aria-labelledby="tab-mac" data-os-panel="mac">
+        <h3>1. Install the tools</h3>
+        <ul>
+          <li><strong>Node.js 22 LTS</strong> with npm, from <a href="https://nodejs.org/">nodejs.org</a>, Homebrew (<code>brew install node@22</code>) or nvm.</li>
+          <li><strong>Xcode Command Line Tools</strong>, for Git and the compiler node-pty (the terminal) is built with: <code>xcode-select --install</code>.</li>
+          <li><strong>Python 3.9 or newer</strong> to run your own projects: python.org, Homebrew, pyenv, conda or uv.</li>
+        </ul>
+        <h3>2. Build</h3>
+<p>In the folder with the PyTechie source code:</p>
+<pre><span class="p">$ </span>npm install          <span class="c"># dependencies; node-pty is rebuilt for Electron</span>
+<span class="p">$ </span>npm run dist:mac     <span class="c"># or npm run dist, which builds for the system you are on</span></pre>
+        <h3>3. What you get in <code>dist/</code></h3>
+        <div class="table-wrap"><table><thead><tr><th style="width: 46%">File</th><th>What it is</th></tr></thead><tbody>
+          <tr><td><code>PyTechie-1.0.0-arm64.dmg</code></td><td>The disk image to install from.</td></tr>
+          <tr><td><code>PyTechie-1.0.0-arm64-mac.zip</code></td><td>The same app, zipped.</td></tr>
+          <tr><td><code>mac-arm64/PyTechie.app</code></td><td>The app itself, ready to run in place: <code>open dist/mac-arm64/PyTechie.app</code>.</td></tr>
+        </tbody></table></div>
+        <h3>4. Install and start</h3>
+        <p>Open the disk image and drag PyTechie to Applications. The build is not signed, so the first time, right-click PyTechie in Applications, choose <strong>Open</strong>, then <strong>Open</strong> again. Building again first stops a copy that is running from <code>dist/</code>, then replaces it.</p>
+        <div class="note"><i data-icon="info"></i><p>The default build is for Apple silicon. For an Intel Mac use <code>npm run dist:mac -- --x64</code>, or <code>-- --universal</code> for one app that runs on both.</p></div>
+      </section>
+
+      <section class="os-panel" role="tabpanel" id="panel-win" aria-labelledby="tab-win" data-os-panel="win" hidden>
+        <h3>1. Install the tools</h3>
+        <ul>
+          <li><strong>Node.js 22 LTS</strong> with npm, the Windows installer from <a href="https://nodejs.org/">nodejs.org</a>. Its optional "Tools for Native Modules" are not needed.</li>
+          <li><strong>Git for Windows</strong>, from <a href="https://git-scm.com/download/win">git-scm.com</a>.</li>
+          <li><strong>Python 3.9 or newer</strong> to run your own projects: python.org (tick <em>Add python.exe to PATH</em>; it also installs the <code>py</code> launcher), conda, uv or pyenv-win.</li>
+        </ul>
+        <p>You do not need Visual Studio. node-pty, the native module behind the terminal, ships prebuilt binaries for Windows x64 and arm64, so <code>npm install</code> skips the Electron rebuild there and packaging uses those binaries as they are.</p>
+        <h3>2. Build</h3>
+        <p>In PowerShell or Command Prompt, in the folder with the PyTechie source code:</p>
+<pre><span class="p">&gt; </span>npm install
+<span class="p">&gt; </span>npm run dist:win</pre>
+        <h3>3. What you get in <code>dist\</code></h3>
+        <div class="table-wrap"><table><thead><tr><th style="width: 46%">File</th><th>What it is</th></tr></thead><tbody>
+          <tr><td><code>PyTechie-Setup-1.0.0-x64.exe</code></td><td>The installer.</td></tr>
+          <tr><td><code>PyTechie-1.0.0-win-x64.zip</code></td><td>A portable copy: unzip it anywhere and start <code>PyTechie.exe</code>.</td></tr>
+          <tr><td><code>win-unpacked\PyTechie.exe</code></td><td>The app itself, ready to run in place.</td></tr>
+        </tbody></table></div>
+        <h3>4. Install and start</h3>
+        <p>Run the Setup. It asks whether to install for you only (no administrator rights needed) or for everyone, lets you choose the folder, and adds Start Menu and desktop shortcuts. Uninstall it from <strong>Settings → Apps</strong>.</p>
+        <div class="note warn"><i data-icon="warn"></i><p>The build is not signed, so SmartScreen shows <em>Windows protected your PC</em> the first time. Choose <strong>More info → Run anyway</strong>.</p></div>
+        <div class="note"><i data-icon="info"></i><p>For Windows on Arm use <code>npm run dist:win -- --arm64</code>; it builds on an x64 PC too.</p></div>
+      </section>
+
+      <section class="os-panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-os-panel="linux" hidden>
+        <h3>1. Install the tools</h3>
+        <ul>
+          <li><strong>Node.js 22 LTS</strong> with npm, from the NodeSource packages or nvm (distribution packages are often older).</li>
+          <li><strong>A compiler, Python and Git</strong>, which node-pty is built with:
+            <ul>
+              <li>Debian, Ubuntu: <code>sudo apt install build-essential python3 git</code></li>
+              <li>Fedora: <code>sudo dnf install gcc-c++ make python3 git</code></li>
+              <li>Arch: <code>sudo pacman -S base-devel python git</code></li>
+            </ul>
+          </li>
+          <li><strong>Python 3.9 or newer with venv</strong> to run your own projects. Debian and Ubuntu ship venv separately: <code>sudo apt install python3-venv</code>.</li>
+          <li><strong>A keyring</strong> (GNOME Keyring or KWallet; most desktops run one) if you will save API keys or passwords in PyTechie.</li>
+        </ul>
+        <h3>2. Build</h3>
+<p>In the folder with the PyTechie source code:</p>
+<pre><span class="p">$ </span>npm install          <span class="c"># dependencies; node-pty is compiled for Electron</span>
+<span class="p">$ </span>npm run dist:linux</pre>
+        <h3>3. What you get in <code>dist/</code></h3>
+        <div class="table-wrap"><table><thead><tr><th style="width: 46%">File</th><th>What it is</th></tr></thead><tbody>
+          <tr><td><code>PyTechie-1.0.0-linux-x86_64.AppImage</code></td><td>One file that runs on most distributions without installing.</td></tr>
+          <tr><td><code>PyTechie-1.0.0-linux-amd64.deb</code></td><td>The package for Debian and Ubuntu: a menu entry and the <code>pytechie</code> command.</td></tr>
+          <tr><td><code>PyTechie-1.0.0-linux-x64.tar.gz</code></td><td>A plain archive: extract it and run <code>./pytechie</code>.</td></tr>
+          <tr><td><code>linux-unpacked/pytechie</code></td><td>The app itself, ready to run in place.</td></tr>
+        </tbody></table></div>
+        <h3>4. Install and start</h3>
+        <dl>
+          <dt>The .deb package</dt>
+          <dd><code>sudo apt install ./dist/PyTechie-1.0.0-linux-amd64.deb</code>, then start PyTechie from the menu or with <code>pytechie</code>. Remove it with <code>sudo apt remove pytechie</code>.</dd>
+          <dt>The AppImage</dt>
+          <dd><code>chmod +x PyTechie-1.0.0-linux-x86_64.AppImage</code>, then run it. It needs FUSE 2: <code>sudo apt install libfuse2</code> (<code>libfuse2t64</code> on Ubuntu 24.04), or start it with <code>--appimage-extract-and-run</code>.</dd>
+        </dl>
+        <div class="note"><i data-icon="info"></i><p>For an arm64 machine (a Raspberry Pi 5, an Ampere server, Asahi Linux) build on that machine: <code>npm run dist:linux -- --arm64</code>. node-pty is compiled during the build, so a Linux build has to run on Linux, on the same kind of processor.</p></div>
+      </section>
+
+      <h2 id="arch">Other processors and formats</h2>
+      <p>Everything after <code>--</code> goes to <a href="https://www.electron.build/cli">electron-builder</a>, so you can choose the processor and the formats:</p>
+      <div class="table-wrap"><table><thead><tr><th style="width: 48%">Command</th><th>Builds</th></tr></thead><tbody>
+        <tr><td><code>npm run dist:mac -- --x64</code></td><td>macOS for Intel Macs.</td></tr>
+        <tr><td><code>npm run dist:mac -- --universal</code></td><td>One macOS app for Apple silicon and Intel.</td></tr>
+        <tr><td><code>npm run dist:win -- --arm64</code></td><td>Windows on Arm.</td></tr>
+        <tr><td><code>npm run dist:win -- nsis</code></td><td>Only the Setup program, no zip.</td></tr>
+        <tr><td><code>npm run dist:linux -- AppImage</code></td><td>Only the AppImage.</td></tr>
+        <tr><td><code>npm run dist:linux -- deb --arm64</code></td><td>The .deb for arm64 (on an arm64 machine).</td></tr>
+      </tbody></table></div>
+      <p>Each build clears <code>dist/</code> first, so it holds one build at a time.</p>
+
+      <h2 id="ci">All systems with GitHub Actions</h2>
+      <p>The repository's workflow, <code>.github/workflows/build.yml</code>, builds every system on its own GitHub-hosted machine, so you can make all the installers from any computer.</p>
+      <ol>
+        <li>Push the repository (or your fork) to GitHub.</li>
+        <li>Open <strong>Actions → Build installers → Run workflow</strong>, or push a version tag: <code>git tag v1.0.0 &amp;&amp; git push origin v1.0.0</code>.</li>
+        <li>Each job installs the dependencies, runs the type check and the unit tests, then packages.</li>
+        <li>When the run finishes, download the installers from the <strong>Artifacts</strong> list on its summary page.</li>
+      </ol>
+      <div class="table-wrap"><table><thead><tr><th>Job</th><th>Runs on</th><th>Artifact</th></tr></thead><tbody>
+        <tr><td>macOS (Apple silicon)</td><td><code>macos-14</code></td><td><code>PyTechie-mac-ARM64</code>: the .dmg and .zip</td></tr>
+        <tr><td>Windows (x64)</td><td><code>windows-latest</code></td><td><code>PyTechie-win-X64</code>: the Setup .exe and .zip</td></tr>
+        <tr><td>Linux (x64)</td><td><code>ubuntu-22.04</code></td><td><code>PyTechie-linux-X64</code>: the AppImage, .deb and .tar.gz</td></tr>
+        <tr><td>Linux (arm64)</td><td><code>ubuntu-22.04-arm</code></td><td><code>PyTechie-linux-ARM64</code>: the same for arm64</td></tr>
+      </tbody></table></div>
+      <p>The workflow publishes nothing, and the arm64 Linux machines are free for public repositories only (remove that job for a private one). To sign the builds, add the repository secrets <code>CSC_LINK</code> (the certificate) and <code>CSC_KEY_PASSWORD</code>, and remove <code>CSC_IDENTITY_AUTO_DISCOVERY</code> from the workflow.</p>
+
+      <h2 id="publish">Put installers on the download page</h2>
+      <p>The site's front page offers one download per system. Each link points at a fixed file name in a folder beside the page, so it never changes between versions; only the latest installer is kept.</p>
+      <div class="table-wrap"><table><thead><tr><th style="width: 46%">File on the site</th><th>Comes from</th></tr></thead><tbody>
+        <tr><td><code>web/windows/PyTechie-Setup.exe</code></td><td>the Windows Setup program</td></tr>
+        <tr><td><code>web/mac/PyTechie.dmg</code></td><td>the macOS disk image (Apple silicon)</td></tr>
+        <tr><td><code>web/linux/PyTechie.AppImage</code></td><td>the Linux AppImage (x64)</td></tr>
+        <tr><td><code>web/linux/PyTechie.deb</code></td><td>the Linux .deb package (x64)</td></tr>
+      </tbody></table></div>
+      <p>After a build, copy the new installers there:</p>
+<pre><span class="p">$ </span>npm run downloads                        <span class="c"># from dist/</span>
+<span class="p">$ </span>npm run downloads -- ~/Downloads/artifacts  <span class="c"># or from unzipped GitHub Actions artifacts</span></pre>
+      <p>It takes the newest version of each, renames it, replaces the file that was there and removes any other installer of that type, then you upload <code>web/</code> (or just those three folders) to the site. Copying a file in by hand under the same name works too. Served over HTTP, the page shows each file's size and date, and <em>Coming soon</em> for a system whose file is not there yet. The installers are kept out of Git.</p>
+
+      <h2 id="how">What the build does</h2>
+      <ol>
+        <li><strong><code>npm install</code></strong> installs the dependencies. On macOS and Linux it then rebuilds node-pty for Electron (<code>scripts/postinstall.mjs</code>); on Windows it keeps node-pty's prebuilt binaries, which work in Electron as they are.</li>
+        <li><strong><code>npm run dist:&lt;system&gt;</code></strong> runs <code>scripts/dist.mjs</code>. It clears <code>dist/</code> (on macOS it first stops a copy running from there), builds the app into <code>out/</code> with electron-vite, then runs electron-builder for the system.</li>
+        <li><strong>electron-builder</strong> bundles <code>out/</code> with the <code>python/</code> helpers and the bundled <code>plugins/</code>. Python, the plugins and node-pty stay outside the app archive, because they run as files on disk. It then writes the installers. Its settings are the <code>build</code> section of <code>package.json</code>: <code>mac</code>, <code>win</code> and <code>nsis</code>, and <code>linux</code>.</li>
+      </ol>
+      <div class="note warn"><i data-icon="warn"></i><p>Building for another system, such as <code>npm run dist:linux</code> on a Mac, prints a warning: electron-builder cannot compile native modules for another system. A Windows build made elsewhere still works, because it uses node-pty's prebuilt binaries, but a Linux build made elsewhere would carry the wrong terminal binary. For a release, use the matching system or GitHub Actions.</p></div>
+
+      <h2 id="differences">What differs on Windows and Linux</h2>
+      <h3>Shortcuts</h3>
+      <p>Every shortcut that uses <kbd>⌘</kbd> on macOS uses <kbd>Ctrl</kbd> on Windows and Linux. A few follow the keys other Python IDEs use on those systems, so they do not clash with system shortcuts:</p>
+      <div class="table-wrap"><table><thead><tr><th style="width: 34%">Action</th><th>macOS</th><th>Windows and Linux</th></tr></thead><tbody>
+        <tr><td>Search Everywhere</td><td><span data-keys="Shift+Shift"></span></td><td><span data-keys-other="Shift+Shift"></span></td></tr>
+        <tr><td>Find Action</td><td><span data-keys="Cmd+Shift+A"></span></td><td><span data-keys-other="Ctrl+Shift+A"></span></td></tr>
+        <tr><td>Settings</td><td><span data-keys="Cmd+,"></span></td><td><span data-keys-other="Ctrl+Alt+S"></span></td></tr>
+        <tr><td>Open Project</td><td><span data-keys="Cmd+O"></span></td><td><span data-keys-other="Ctrl+Alt+Shift+O"></span></td></tr>
+        <tr><td>Save All</td><td><span data-keys="Cmd+Alt+S"></span></td><td><span data-keys-other="Ctrl+Shift+S"></span></td></tr>
+        <tr><td>Close Tab</td><td><span data-keys="Cmd+W"></span></td><td><span data-keys-other="Ctrl+F4"></span></td></tr>
+        <tr><td>Go to File</td><td><span data-keys="Cmd+Shift+O"></span></td><td><span data-keys-other="Ctrl+Shift+N"></span></td></tr>
+        <tr><td>Go to Symbol</td><td><span data-keys="Cmd+Alt+O"></span></td><td><span data-keys-other="Ctrl+Alt+Shift+N"></span></td></tr>
+        <tr><td>Go to Line</td><td><span data-keys="Cmd+L"></span></td><td><span data-keys-other="Ctrl+G"></span></td></tr>
+        <tr><td>Back</td><td><span data-keys="Cmd+["></span></td><td><span data-keys-other="Ctrl+Alt+ArrowLeft"></span></td></tr>
+        <tr><td>Generate…</td><td><span data-keys="Cmd+N"></span></td><td><span data-keys-other="Alt+Insert"></span></td></tr>
+        <tr><td>Run · Debug</td><td><span data-keys="Ctrl+R Ctrl+D"></span></td><td><span data-keys-other="Shift+F10 Shift+F9"></span></td></tr>
+        <tr><td>Run Current File</td><td><span data-keys="Ctrl+Shift+R"></span></td><td><span data-keys-other="Ctrl+Shift+F10"></span></td></tr>
+        <tr><td>Resume Program</td><td><span data-keys="Cmd+Alt+R"></span></td><td><span data-keys-other="F9"></span></td></tr>
+        <tr><td>Toggle Bookmark</td><td><span data-keys="F3"></span></td><td><span data-keys-other="F11"></span></td></tr>
+        <tr><td>Project tool window (and the others)</td><td><span data-keys="Cmd+1"></span></td><td><span data-keys-other="Alt+1"></span></td></tr>
+      </tbody></table></div>
+      <p>The <a href="shortcuts.html">Shortcuts</a> page lists all <span data-count="commands">159</span> commands for either system. Inside PyTechie, Find Action and <strong>Help → Keyboard Shortcuts</strong> show the keys of the system you are on.</p>
+      <h3>The window, interpreters and the terminal</h3>
+      <ul>
+        <li><strong>Window.</strong> The system title bar and a menu bar. Settings, Manage IDE Settings, Plugins and Exit are in the File menu; About is in Help.</li>
+        <li><strong>Interpreters.</strong> PyTechie finds Python on PATH, through the <code>py</code> launcher, and in python.org, conda, pyenv-win, uv and <code>~\.virtualenvs</code> locations on Windows; in <code>/usr/bin</code>, <code>/usr/local/bin</code>, pyenv, conda, uv and virtualenvs on Linux. A virtual environment's interpreter is <code>.venv\Scripts\python.exe</code> on Windows.</li>
+        <li><strong>Terminal and shell commands.</strong> The terminal opens PowerShell on Windows and your login shell on Linux. Shell run configurations, before-launch tasks and File Watchers run through <code>cmd.exe</code> on Windows and <code>sh</code> on Linux.</li>
+        <li><strong>Stopping a run.</strong> Interrupting the Python Console works on Windows too; PyTechie signals the kernel through a file instead of a POSIX signal.</li>
+      </ul>
+      <h3>Where PyTechie keeps its files</h3>
+      <div class="table-wrap"><table><thead><tr><th>System</th><th>Settings, tools environment, plugins, scratches</th><th>API keys and passwords are encrypted with</th></tr></thead><tbody>
+        <tr><td>macOS</td><td><code>~/Library/Application Support/PyTechie</code></td><td>the Keychain</td></tr>
+        <tr><td>Windows</td><td><code>%APPDATA%\PyTechie</code></td><td>Windows data protection (DPAPI)</td></tr>
+        <tr><td>Linux</td><td><code>~/.config/PyTechie</code></td><td>GNOME Keyring or KWallet</td></tr>
+      </tbody></table></div>
+
+      <h2 id="limits">Known limits</h2>
+      <ul>
+        <li><strong>Docker and SSH interpreters need macOS or Linux.</strong> On Windows, run PyTechie inside WSL, or use a local interpreter.</li>
+        <li><strong>Linux needs a keyring to save secrets.</strong> Without GNOME Keyring or KWallet, PyTechie refuses to save API keys and passwords rather than store them with weak encryption.</li>
+        <li><strong>The builds are unsigned</strong>, so SmartScreen and Gatekeeper warn the first time (see step 4 for your system).</li>
+        <li><strong>Test coverage.</strong> The Windows and Linux builds are packaged, and their platform code is covered by unit tests; the end-to-end suite (<code>npm run test:e2e</code>) runs on macOS.</li>
+      </ul>
+
+      <h2 id="trouble">Troubleshooting</h2>
+      <div class="table-wrap"><table><thead><tr><th style="width: 40%">What you see</th><th>What to do</th></tr></thead><tbody>
+        <tr><td><code>gyp ERR!</code> or <code>make: not found</code> during <code>npm install</code> on Linux</td><td>Install the compiler for your distribution (step 1), delete <code>node_modules</code> and run <code>npm install</code> again.</td></tr>
+        <tr><td><code>npm.ps1 cannot be loaded because running scripts is disabled</code></td><td>Use Command Prompt instead of PowerShell, or allow local scripts once: <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>.</td></tr>
+        <tr><td><code>EBUSY</code> or <code>EPERM</code> while a Windows build clears <code>dist\</code></td><td>A copy of PyTechie started from <code>dist\win-unpacked</code> is still running. Close it and build again.</td></tr>
+        <tr><td>The AppImage reports <code>libfuse.so.2</code> missing</td><td><code>sudo apt install libfuse2</code> (<code>libfuse2t64</code> on Ubuntu 24.04), or run it with <code>--appimage-extract-and-run</code>.</td></tr>
+        <tr><td><code>The SUID sandbox helper binary was found, but is not configured correctly</code></td><td>Install the .deb package, which sets the sandbox up. For the tar.gz, run <code>sudo chown root:root chrome-sandbox &amp;&amp; sudo chmod 4755 chrome-sandbox</code> in its folder.</td></tr>
+        <tr><td><em>No system keyring is running</em> when you save an API key on Linux</td><td>Install and start GNOME Keyring (<code>sudo apt install gnome-keyring</code>) or KWallet, then log out and back in.</td></tr>
+        <tr><td><em>Building for linux on mac</em> (or similar) warning</td><td>You are building for another system. Build on that system, or use <a href="#ci">GitHub Actions</a>.</td></tr>
+      </tbody></table></div>
+    </div>
+  </main>
+</div>
+
+<footer class="footer"><div class="footer-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie</a>
+  <span class="credit">Developed and crafted by <b>Rajkumar Jayakumar</b> · © 2026 <a href="https://rajutechie.com">rajutechie.com</a></span>
+  <nav aria-label="Footer"><a href="index.html">Download PyTechie</a><a href="tutorial.html">Tutorial</a><a href="build.html">Build</a><a href="features.html">Features</a><a href="shortcuts.html">Shortcuts</a></nav>
+</div></footer>
+<script src="assets/modules.js"></script>
+<script src="assets/reference.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

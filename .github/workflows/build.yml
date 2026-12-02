@@ -1,0 +1,80 @@
+# Builds the PyTechie installers on each operating system (native modules such as node-pty are compiled for the OS
+# they run on, so every target builds on its own runner) and uploads them as workflow artifacts. Nothing is published.
+# Run it from the Actions tab (workflow_dispatch) or push a tag such as v1.2.0.
+# The builds are unsigned. To sign, add the repository secrets CSC_LINK / CSC_KEY_PASSWORD (Windows/macOS certificate)
+# and remove CSC_IDENTITY_AUTO_DISCOVERY below.
+name: Build installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple silicon)
+            os: macos-14
+            target: mac
+            args: 'dmg zip --arm64'
+          - name: Windows (x64)
+            os: windows-latest
+            target: win
+            args: '--x64'
+          - name: Linux (x64)
+            os: ubuntu-22.04
+            target: linux
+            args: '--x64'
+          # Arm64 Linux runners are free for public repositories only; remove this entry for a private one.
+          - name: Linux (arm64)
+            os: ubuntu-22.04-arm
+            target: linux
+            args: '--arm64'
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Linux build tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y build-essential
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check and unit tests
+        run: |
+          npm run typecheck
+          npx vitest run
+
+      - name: Package
+        run: node scripts/dist.mjs ${{ matrix.target }} ${{ matrix.args }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PyTechie-${{ matrix.target }}-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.tar.gz

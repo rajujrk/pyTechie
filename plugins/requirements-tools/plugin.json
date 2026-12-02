@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.requirements",
+  "name": "Requirements Tools",
+  "version": "1.0.0",
+  "description": "Freeze, install and verify requirements.txt against the project interpreter.",
+  "author": "PyTechie",
+  "main": "index.js"
+}

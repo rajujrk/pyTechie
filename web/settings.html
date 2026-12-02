@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · PyTechie Docs</title>
+<meta name="description" content="PyTechie's settings pages, the .pml project file, per-user workspace state, settings export and import, and where PyTechie keeps its files.">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="settings">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie <small>Docs</small><span class="ver">v<span data-count="version">1.0.0</span></span></a>
+  <nav class="nav" aria-label="Primary"><a href="tutorial.html" data-page="tutorial">Tutorial</a><a href="build.html" data-page="build">Build</a><a href="features.html" data-page="features">Features</a><a href="plugins.html" data-page="plugins">Plugin API</a><a href="mcp.html" data-page="mcp">MCP server</a><a href="shortcuts.html" data-page="shortcuts">Shortcuts</a><a href="settings.html" data-page="settings">Settings</a></nav>
+  <button class="search-btn" type="button" aria-label="Search the docs (press Shift twice)"><i data-icon="search"></i><span>Search the docs</span><span class="keys"><kbd>⇧</kbd><kbd>⇧</kbd></span></button>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><i data-icon="menu"></i></button>
+</div></header>
+
+<div class="doc two">
+  <aside class="sidebar" aria-label="Settings sections">
+    <button class="sidebar-toggle" type="button" aria-expanded="false">Settings <i data-icon="chevron"></i></button>
+    <nav>
+      <h2>Settings</h2>
+      <a href="#pages" data-spy="pages">Settings pages</a>
+      <a href="#saving" data-spy="saving">Saving and auto save</a>
+      <a href="#export" data-spy="export">Export and import</a>
+      <h2>Projects</h2>
+      <a href="#pml" data-spy="pml">The .pml project file</a>
+      <a href="#workspace" data-spy="workspace">Per-user workspace state</a>
+      <a href="#files" data-spy="files">Where files live</a>
+    </nav>
+  </aside>
+
+  <main id="main" class="content">
+    <header>
+      <h1>Settings</h1>
+      <p>Open Settings with <span data-keys="Cmd+,"></span>. IDE settings belong to you and follow you across projects; project settings live in the project's <code>.pml</code> file, so your team shares them.</p>
+    </header>
+
+    <div class="prose">
+      <h2 id="pages">Settings pages</h2>
+      <div class="table-wrap"><table><thead><tr><th style="width: 30%">Page</th><th>What you set there</th></tr></thead><tbody>
+        <tr><td><strong>Appearance</strong></td><td>Theme, UI font size and zoom.</td></tr>
+        <tr><td><strong>Editor</strong></td><td>Font family, font size, line height, tab size, display options, and saving (auto save).</td></tr>
+        <tr><td><strong>Live Templates</strong></td><td>Your snippets: abbreviation, description, where they apply and the template text, with a preview.</td></tr>
+        <tr><td><strong>Code Quality &amp; Tools</strong></td><td>On save (format, optimize imports), the type checker (mypy, basedpyright or ty), docstring format, spelling, Ruff rules and PyTechie's private tools environment.</td></tr>
+        <tr><td><strong>Project</strong></td><td>The copyright header and File Watchers, stored in the project's <code>.pml</code>.</td></tr>
+        <tr><td><strong>Python Interpreter</strong></td><td>The project interpreter.</td></tr>
+        <tr><td><strong>AI Assistant</strong></td><td>Provider, API key, base URL, chat model, effort, inline completion and its model, and the <a href="mcp.html">MCP server</a>.</td></tr>
+        <tr><td><strong>Plugins</strong></td><td>Enable or disable plugins, install one from disk, open the plugins folder.</td></tr>
+        <tr><td><strong>Keymap</strong></td><td>The shortcut of every command.</td></tr>
+        <tr><td><strong>Terminal</strong></td><td>Shell path and font size.</td></tr>
+        <tr><td><strong>About PyTechie</strong></td><td>Version, credits and the Electron, Chromium and Node.js versions.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="saving">Saving and auto save</h2>
+      <p>Settings → Editor → <strong>Saving</strong> has two switches, both on by default:</p>
+      <ul>
+        <li><strong>Save files automatically after changes</strong>, once typing has stopped for a delay you choose (one second by default). These saves write the text exactly as typed.</li>
+        <li><strong>Save files automatically when the window loses focus.</strong></li>
+      </ul>
+      <p>Formatting on save, Optimize Imports on save, EditorConfig fixes and File Watchers run on an explicit save (<span data-keys="Cmd+S"></span>, Save All <span data-keys="Cmd+Alt+S"></span>) and when the window loses focus, never while you are typing.</p>
+
+      <h2 id="export">Export and import</h2>
+      <p><strong>File → Manage IDE Settings → Export Settings…</strong> writes your IDE settings to a JSON file; <strong>Import Settings…</strong> reads one back. Only settings PyTechie knows, with values of the right type, are imported. Approvals you gave, such as allowing a File Watcher from a shared project, are never exported or imported.</p>
+<pre>{
+  <span class="s">"pytechieSettings"</span>: 1,
+  <span class="s">"exportedAt"</span>: <span class="s">"2026-11-30T12:00:00.000Z"</span>,
+  <span class="s">"settings"</span>: { <span class="s">"theme"</span>: <span class="s">"dark"</span>, <span class="s">"tabSize"</span>: 4, <span class="s">"autoSaveOnChange"</span>: <span class="k">true</span>, <span class="c">…</span> }
+}</pre>
+
+      <h2 id="pml">The .pml project file</h2>
+      <p>Each project keeps its shared setup in <code>&lt;folder name&gt;.pml</code> at its root, in YAML. Commit it and your team gets the same interpreter choice, run configurations and folder roles. Double-click a <code>.pml</code> file, or choose it in Open…, to open the project. A new project's file looks like this:</p>
+<pre><span class="c"># PyTechie project file. Open it with PyTechie to open this project.</span>
+<span class="k">pytechie</span>: 1
+<span class="k">name</span>: streamlit
+<span class="k">runConfigs</span>:
+  - <span class="k">name</span>: streamlit
+    <span class="k">type</span>: module
+    <span class="k">target</span>: streamlit
+    <span class="k">args</span>: run app.py
+    <span class="k">cwd</span>: <span class="s">""</span>
+    <span class="k">env</span>: {}
+<span class="k">breakpoints</span>: {}
+<span class="k">bookmarks</span>: []
+<span class="k">interpreter</span>: /Users/you/PyTechieProjects/streamlit/.venv/bin/python</pre>
+      <div class="table-wrap"><table><thead><tr><th style="width: 30%">Key</th><th>Holds</th></tr></thead><tbody>
+        <tr><td><code>interpreter</code></td><td>The project interpreter.</td></tr>
+        <tr><td><code>runConfigs</code>, <code>activeRunConfig</code></td><td>Run configurations (script, module, pytest, shell) and the selected one.</td></tr>
+        <tr><td><code>sourceRoots</code>, <code>testRoots</code>, <code>excluded</code></td><td>Folders marked as Sources Root (added to <code>PYTHONPATH</code>), Test Sources Root, or Excluded.</td></tr>
+        <tr><td><code>breakpoints</code>, <code>bookmarks</code></td><td>Breakpoints with their conditions, and bookmarks with mnemonics and lists.</td></tr>
+        <tr><td><code>packageIndex</code></td><td>A custom package index for this project.</td></tr>
+        <tr><td><code>dataSources</code></td><td>Project data sources for the Database tools.</td></tr>
+        <tr><td><code>remoteInterpreters</code></td><td>Docker, Docker Compose and SSH interpreters.</td></tr>
+        <tr><td><code>deployment</code></td><td>Remote Host (SFTP) servers.</td></tr>
+        <tr><td><code>copyright</code></td><td>The copyright header text and whether new files get it.</td></tr>
+        <tr><td><code>fileWatchers</code></td><td>Commands run when matching files are saved. A watcher that arrives in a shared <code>.pml</code> runs only after you allow it.</td></tr>
+        <tr><td><code>dictionary</code></td><td>Project words for the spelling checker.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="workspace">Per-user workspace state</h2>
+      <p>What is yours alone stays out of the shared file, in <code>.pytechie/workspace.json</code>: the open tabs, changelists, saved contexts, tasks and the active task. Keep <code>.pytechie/</code> out of version control.</p>
+
+      <h2 id="files">Where PyTechie keeps its files</h2>
+      <p>PyTechie's own folder is <code>~/Library/Application Support/PyTechie</code> on macOS, <code>%APPDATA%\PyTechie</code> on Windows and <code>~/.config/PyTechie</code> on Linux.</p>
+      <div class="table-wrap"><table><thead><tr><th style="width: 46%">Location</th><th>What is there</th></tr></thead><tbody>
+        <tr><td><code>PyTechie/settings.json</code></td><td>Your IDE settings.</td></tr>
+        <tr><td><code>PyTechie/tools-venv</code></td><td>The private tools environment: jedi, Ruff, debugpy and the type checker you chose.</td></tr>
+        <tr><td><code>PyTechie/db-env</code></td><td>Database drivers, installed on demand.</td></tr>
+        <tr><td><code>PyTechie/plugins</code></td><td>Plugins you installed.</td></tr>
+        <tr><td><code>PyTechie/scratches</code></td><td>Scratch files (<span data-keys="Cmd+Shift+N"></span>).</td></tr>
+        <tr><td><code>&lt;project&gt;/&lt;folder&gt;.pml</code></td><td>The shared project settings.</td></tr>
+        <tr><td><code>&lt;project&gt;/.pytechie/</code></td><td>Your workspace state for that project.</td></tr>
+      </tbody></table></div>
+      <p>API keys, the MCP token and database passwords are encrypted by the system: the Keychain on macOS, data protection (DPAPI) on Windows, GNOME Keyring or KWallet on Linux. On Linux without a keyring, PyTechie refuses to save them rather than store them with weak encryption.</p>
+    </div>
+  </main>
+</div>
+
+<footer class="footer"><div class="footer-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie</a>
+  <span class="credit">Developed and crafted by <b>Rajkumar Jayakumar</b> · © 2026 <a href="https://rajutechie.com">rajutechie.com</a></span>
+  <nav aria-label="Footer"><a href="index.html">Download PyTechie</a><a href="tutorial.html">Tutorial</a><a href="build.html">Build</a><a href="features.html">Features</a><a href="shortcuts.html">Shortcuts</a></nav>
+</div></footer>
+<script src="assets/modules.js"></script>
+<script src="assets/reference.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

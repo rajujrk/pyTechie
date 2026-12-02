@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyTechie · The Python IDE that does the whole job</title>
+<meta name="description" content="PyTechie is a free Python and AI/ML IDE for Windows, macOS and Linux: editor, debugger, tests and coverage, notebooks, Django and FastAPI, Git, databases and an AI assistant in one desktop app.">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="product" class="product">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie</a>
+  <nav class="pnav" aria-label="Primary"><a href="#features">Features</a><a href="#install">Install</a><a href="docs.html" target="_blank">Docs</a></nav>
+  <a class="btn primary small" href="#download"><i data-icon="download"></i>Download</a>
+</div></header>
+
+<main id="main">
+  <section class="desk-stage page" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">The Python IDE that does <em>the whole job.</em></h1>
+      <p class="lede">Write, run, debug and test Python. Notebooks, Django and FastAPI, Git, databases and an AI assistant, in one fast desktop app.</p>
+      <p class="free"><b>Free</b> for Windows, macOS and Linux · version <span class="ver-no" data-count="version">1.0.0</span></p>
+    </div>
+    <figure class="hero-well">
+      <button class="shot-btn" type="button" data-shot="28-debug-inline" data-title="Debugging in PyTechie"><img src="assets/shots/28-debug-inline.webp" alt="PyTechie paused in the debugger: variable values shown inline beside the code, the current line highlighted, frames and locals in the panel below" width="1500" height="940" fetchpriority="high"></button>
+    </figure>
+
+    <div class="desk" id="download" data-desk>
+      <h2 class="sr-only">Download PyTechie</h2>
+      <section class="os-island" data-dl-os="win" aria-labelledby="dl-win">
+        <span class="yours">Your system</span>
+        <h3 id="dl-win">Windows</h3>
+        <p>Windows 10 or 11, 64-bit. The Setup installs for you or for everyone.</p>
+        <div class="dl-row">
+          <a class="dl" href="windows/PyTechie-Setup.exe" download data-dl="win"><span>Download for Windows</span><code>PyTechie-Setup.exe</code><small class="meta" data-meta></small></a>
+        </div>
+      </section>
+      <section class="os-island" data-dl-os="mac" aria-labelledby="dl-mac">
+        <span class="yours">Your system</span>
+        <h3 id="dl-mac">macOS</h3>
+        <p>macOS 12 or newer on Apple silicon.</p>
+        <div class="dl-row">
+          <a class="dl" href="mac/PyTechie.dmg" download data-dl="mac"><span>Download for macOS</span><code>PyTechie.dmg</code><small class="meta" data-meta></small></a>
+        </div>
+      </section>
+      <section class="os-island" data-dl-os="linux" aria-labelledby="dl-linux">
+        <span class="yours">Your system</span>
+        <h3 id="dl-linux">Linux</h3>
+        <p>64-bit: Ubuntu 22.04, Debian 12, Fedora 38 or newer. The AppImage runs on most distributions.</p>
+        <p class="alt">On Debian or Ubuntu? <a href="linux/PyTechie.deb" download data-dl="deb">Get the .deb package</a><small class="meta" data-meta></small></p>
+        <div class="dl-row">
+          <a class="dl" href="linux/PyTechie.AppImage" download data-dl="appimage"><span>Download AppImage</span><code>PyTechie.AppImage</code><small class="meta" data-meta></small></a>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="workflow page" id="features" aria-labelledby="features-title">
+    <header class="section-head">
+      <h2 id="features-title">The whole job, in one window</h2>
+      <p>From the first line to the pushed commit without switching tools. Every screen on this page is PyTechie itself.</p>
+    </header>
+
+    <article class="spread" aria-labelledby="f-write">
+      <div class="spread-text">
+        <div class="spread-title"><h3 id="f-write">Write</h3><span class="plate-no">PL. 02</span></div>
+        <p>Completion that also imports what you have not imported yet, hover docs and signature help, and refactorings that reach every file.</p>
+        <ul>
+          <li>Rename, extract, inline, move and change signature</li>
+          <li>Ruff diagnostics and quick fixes as you type</li>
+          <li><span class="nowrap">Context actions on <span data-keys-auto="Alt+Enter"></span></span>, <span class="nowrap">Search Everywhere on <span data-keys-auto="Shift+Shift"></span></span></li>
+        </ul>
+        <a class="more" href="features.html#completion">Completion and refactoring <i data-icon="arrow"></i></a>
+      </div>
+      <figure class="spread-shot"><button class="shot-btn" type="button" data-shot="02-completion" data-title="Code completion"><img src="assets/shots/02-completion.webp" alt="The PyTechie editor completing math.sqrt with its signature" loading="lazy" width="1500" height="940"></button></figure>
+    </article>
+
+    <article class="spread flip" aria-labelledby="f-run">
+      <div class="spread-text">
+        <div class="spread-title"><h3 id="f-run">Run and debug</h3><span class="plate-no">PL. 13</span></div>
+        <p>Run configurations for scripts, modules, pytest and shell commands, with a console you can type into when a program asks for input.</p>
+        <ul>
+          <li>A debugpy debugger with inline values and smart step into</li>
+          <li>A profiler with call graph and flame graph</li>
+          <li>The terminal opens with the project environment active</li>
+        </ul>
+        <a class="more" href="features.html#run">Run configurations and the debugger <i data-icon="arrow"></i></a>
+      </div>
+      <figure class="spread-shot"><button class="shot-btn" type="button" data-shot="76-run-input" data-title="The Run console taking input"><img src="assets/shots/76-run-input.webp" alt="The Run tool window with a script waiting for input and an email address typed into the console" loading="lazy" width="1500" height="940"></button></figure>
+    </article>
+
+    <article class="spread" aria-labelledby="f-test">
+      <div class="spread-text">
+        <div class="spread-title"><h3 id="f-test">Test</h3><span class="plate-no">PL. 18</span></div>
+        <p>A pytest result tree with filters and statistics, failed tests first on the rerun, and coverage for any configuration.</p>
+        <ul>
+          <li>Run with Coverage for any configuration, test file or script</li>
+          <li>BDD .feature files for behave and pytest-bdd</li>
+          <li>mypy, basedpyright or ty across the project</li>
+        </ul>
+        <a class="more" href="features.html#tests">The test runner <i data-icon="arrow"></i></a>
+      </div>
+      <figure class="spread-shot"><button class="shot-btn" type="button" data-shot="04-tests" data-title="The test runner"><img src="assets/shots/04-tests.webp" alt="pytest results in PyTechie: one test passed, one failed, with the assertion error shown" loading="lazy" width="1500" height="940"></button></figure>
+    </article>
+
+    <article class="spread wide" aria-labelledby="f-data">
+      <div class="spread-text">
+        <div class="spread-title"><h3 id="f-data">Notebooks and data</h3><span class="plate-no">PL. 23</span></div>
+        <p>A native Jupyter notebook editor, locally or on a Jupyter server, beside a plots gallery, a DataFrame viewer and a Python console with its variables.</p>
+        <a class="more" href="features.html#notebooks">Notebooks, plots and DataFrames <i data-icon="arrow"></i></a>
+      </div>
+      <div class="pair">
+        <figure class="spread-shot"><button class="shot-btn" type="button" data-shot="09-notebook 06-plots" data-title="Notebooks and plots"><img src="assets/shots/09-notebook.webp" alt="A Jupyter notebook open in PyTechie with a pandas summary table and a plot in the plots gallery" loading="lazy" width="1500" height="940"></button></figure>
+        <figure class="spread-shot"><button class="shot-btn" type="button" data-shot="08-dataframe 32-dataframe-chart" data-title="The DataFrame viewer"><img src="assets/shots/08-dataframe.webp" alt="A pandas DataFrame open in the PyTechie DataFrame viewer, with the Python console and a plot beside it" loading="lazy" width="1500" height="940"></button></figure>
+      </div>
+    </article>
+
+    <article class="spread" aria-labelledby="f-db">
+      <div class="spread-text">
+        <div class="spread-title"><h3 id="f-db">Databases</h3><span class="plate-no">PL. 25</span></div>
+        <p>SQLite, DuckDB, PostgreSQL, MySQL, SQL Server and more, with query consoles that complete your schema and a table editor for the rows.</p>
+        <ul>
+          <li>Drivers installed when you first need them</li>
+          <li>SSH tunnels and SSL connections</li>
+          <li>Import, export and dumps</li>
+        </ul>
+        <a class="more" href="features.html#database">Database tools <i data-icon="arrow"></i></a>
+      </div>
+      <figure class="spread-shot"><button class="shot-btn" type="button" data-shot="25-database-postgres 24-database-dialog" data-title="Database tools"><img src="assets/shots/25-database-postgres.webp" alt="A query console in PyTechie with its result grid, a SQLite and a PostgreSQL connection in the Database tree, and the database output log" loading="lazy" width="1500" height="940"></button></figure>
+    </article>
+
+    <article class="spread flip" aria-labelledby="f-git">
+      <div class="spread-text">
+        <div class="spread-title"><h3 id="f-git">Commit and share</h3><span class="plate-no">PL. 31</span></div>
+        <p>Stage, review the diff and commit, with changelists and an AI-written commit message when you want one. Then push.</p>
+        <ul>
+          <li>A commit graph with branch actions and history rewriting</li>
+          <li>A three-way merge tool for conflicts</li>
+          <li>GitHub pull requests and GitLab merge requests</li>
+        </ul>
+        <a class="more" href="features.html#commit">Commit and Git <i data-icon="arrow"></i></a>
+      </div>
+      <figure class="spread-shot"><button class="shot-btn" type="button" data-shot="11-commit 26-git-log" data-title="Commit and Git log"><img src="assets/shots/11-commit.webp" alt="The Commit tool window with changed files ticked, a commit message box and a terminal below" loading="lazy" width="1500" height="940"></button></figure>
+    </article>
+  </section>
+
+  <section class="everything page" id="everything" aria-labelledby="everything-title">
+    <header class="section-head">
+      <h2 id="everything-title">Everything else in the box</h2>
+      <p>All <span data-count="modules">49</span> modules ship in the one download, from Django and FastAPI to Docker and SSH interpreters. Each name opens its page in the docs.</p>
+    </header>
+    <div class="index-rows" id="everything-rows"><noscript><p class="empty">Every module is described on the <a href="features.html">Features</a> page.</p></noscript></div>
+  </section>
+
+  <section class="install page" id="install" aria-labelledby="install-title">
+    <div class="install-steps prose">
+      <h2 id="install-title">Install in a minute</h2>
+      <div class="chips os-tabs" role="tablist" aria-label="Operating system" data-os-tabs>
+        <button class="chip" type="button" role="tab" id="tab-win" data-os="win" aria-controls="panel-win" aria-selected="true">Windows</button>
+        <button class="chip" type="button" role="tab" id="tab-mac" data-os="mac" aria-controls="panel-mac" aria-selected="false" tabindex="-1">macOS</button>
+        <button class="chip" type="button" role="tab" id="tab-linux" data-os="linux" aria-controls="panel-linux" aria-selected="false" tabindex="-1">Linux</button>
+      </div>
+      <section class="os-panel" role="tabpanel" id="panel-win" aria-labelledby="tab-win" data-os-panel="win">
+        <ol>
+          <li>Run <code>PyTechie-Setup.exe</code>. Choose whether to install for you only or for everyone, and where.</li>
+          <li>The installer is not signed yet, so SmartScreen may say <em>Windows protected your PC</em>. Choose <strong>More info → Run anyway</strong>.</li>
+          <li>Start PyTechie from the Start Menu or the desktop shortcut.</li>
+        </ol>
+        <p>Uninstall it any time from <strong>Settings → Apps</strong>.</p>
+      </section>
+      <section class="os-panel" role="tabpanel" id="panel-mac" aria-labelledby="tab-mac" data-os-panel="mac" hidden>
+        <ol>
+          <li>Open <code>PyTechie.dmg</code> and drag PyTechie to Applications.</li>
+          <li>The app is not signed yet, so the first time, right-click PyTechie in Applications, choose <strong>Open</strong>, then <strong>Open</strong> again.</li>
+          <li>After that it opens like any other app.</li>
+        </ol>
+      </section>
+      <section class="os-panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" data-os-panel="linux" hidden>
+        <p><strong>The .deb</strong> on Debian and Ubuntu adds PyTechie to the menu and the <code>pytechie</code> command:</p>
+<pre><span class="p">$ </span>sudo apt install ./PyTechie.deb</pre>
+        <p><strong>The AppImage</strong> runs on most distributions without installing:</p>
+<pre><span class="p">$ </span>chmod +x PyTechie.AppImage
+<span class="p">$ </span>./PyTechie.AppImage</pre>
+        <p>It needs FUSE 2: <code>sudo apt install libfuse2</code> (<code>libfuse2t64</code> on Ubuntu 24.04).</p>
+      </section>
+      <p class="after">On first launch PyTechie sets up its own tools (code intelligence, Ruff and the debugger) in the background; the status bar shows when they are ready.</p>
+    </div>
+    <aside class="req" aria-labelledby="req-title">
+      <h3 id="req-title">What you need</h3>
+      <dl>
+        <dt>Windows</dt><dd>Windows 10 or 11, 64-bit</dd>
+        <dt>macOS</dt><dd>macOS 12 or newer, Apple silicon</dd>
+        <dt>Linux</dt><dd>64-bit; Ubuntu 22.04, Debian 12, Fedora 38 or newer</dd>
+        <dt>Python</dt><dd>Python 3.9 or newer installed. PyTechie finds the interpreters you have and creates virtual environments for your projects.</dd>
+      </dl>
+    </aside>
+  </section>
+
+  <section class="closing page" aria-labelledby="close-title">
+    <div>
+      <h2 id="close-title">Free, and yours from the first launch</h2>
+      <p>PyTechie is free to download and use, and it needs no account. Each project keeps its setup in a <code>.pml</code> file you can commit and share. The AI assistant is optional and works with the provider and API key you choose.</p>
+      <a class="btn primary" href="#download"><i data-icon="download"></i>Download PyTechie</a>
+    </div>
+    <nav class="learn" aria-label="Learn PyTechie">
+      <a href="tutorial.html" target="_blank"><b>Walk the first trail</b><span>Seven steps, about 25 minutes</span><i data-icon="arrow"></i></a>
+      <a href="features.html" target="_blank"><b>Every feature</b><span><span data-count="modules">49</span> modules with screenshots</span><i data-icon="arrow"></i></a>
+      <a href="shortcuts.html" target="_blank"><b>Keyboard shortcuts</b><span>For macOS, Windows and Linux</span><i data-icon="arrow"></i></a>
+      <a href="plugins.html" target="_blank"><b>Plugin API</b><span>Extend PyTechie in JavaScript</span><i data-icon="arrow"></i></a>
+      <a href="mcp.html" target="_blank"><b>MCP server</b><span>Let AI agents work with your project</span><i data-icon="arrow"></i></a>
+    </nav>
+  </section>
+</main>
+
+<footer class="footer"><div class="footer-in">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie</a>
+  <span class="credit">Developed and crafted by <b>Rajkumar Jayakumar</b> · © 2026 <a href="https://rajutechie.com">rajutechie.com</a></span>
+  <nav aria-label="Footer"><a href="docs.html" target="_blank">Docs</a><a href="tutorial.html" target="_blank">Tutorial</a><a href="features.html" target="_blank">Features</a></nav>
+</div></footer>
+<script src="assets/modules.js"></script>
+<script src="assets/reference.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

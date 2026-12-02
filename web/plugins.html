@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin API · PyTechie Docs</title>
+<meta name="description" content="Write PyTechie plugins in JavaScript: the manifest, the lifecycle, the full pytechie API and the bundled plugins.">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="plugins">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie <small>Docs</small><span class="ver">v<span data-count="version">1.0.0</span></span></a>
+  <nav class="nav" aria-label="Primary"><a href="tutorial.html" data-page="tutorial">Tutorial</a><a href="build.html" data-page="build">Build</a><a href="features.html" data-page="features">Features</a><a href="plugins.html" data-page="plugins">Plugin API</a><a href="mcp.html" data-page="mcp">MCP server</a><a href="shortcuts.html" data-page="shortcuts">Shortcuts</a><a href="settings.html" data-page="settings">Settings</a></nav>
+  <button class="search-btn" type="button" aria-label="Search the docs (press Shift twice)"><i data-icon="search"></i><span>Search the docs</span><span class="keys"><kbd>⇧</kbd><kbd>⇧</kbd></span></button>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><i data-icon="menu"></i></button>
+</div></header>
+
+<div class="doc two">
+  <aside class="sidebar" aria-label="Plugin API sections">
+    <button class="sidebar-toggle" type="button" aria-expanded="false">Plugin API <i data-icon="chevron"></i></button>
+    <nav>
+      <h2>Guide</h2>
+      <a href="#start" data-spy="start">Your first plugin</a>
+      <a href="#manifest" data-spy="manifest">The manifest</a>
+      <a href="#lifecycle" data-spy="lifecycle">Lifecycle and storage</a>
+      <h2>API reference</h2>
+      <a href="#api-commands" data-spy="api-commands">Commands</a>
+      <a href="#api-ui" data-spy="api-ui">Tool windows, viewers, UI</a>
+      <a href="#api-workspace" data-spy="api-workspace">Workspace</a>
+      <a href="#api-python" data-spy="api-python">Python, console, terminal</a>
+      <a href="#api-process" data-spy="api-process">Processes, HTTP, AI</a>
+      <a href="#api-lib" data-spy="api-lib">Helpers</a>
+      <h2>More</h2>
+      <a href="#styling" data-spy="styling">Styling</a>
+      <a href="#viewer-example" data-spy="viewer-example">A file viewer</a>
+      <a href="#bundled" data-spy="bundled">Bundled plugins</a>
+      <a href="#security" data-spy="security">Trust and safety</a>
+    </nav>
+  </aside>
+
+  <main id="main" class="content">
+    <header>
+      <h1>Plugin API</h1>
+      <p>A PyTechie plugin is a folder with a <code>plugin.json</code> manifest and a JavaScript file. It runs once when it is enabled, with one global object, <code>pytechie</code>, and everything it registers is cleaned up when it is disabled. The <span data-plugin-count>14</span> bundled plugins use exactly the same API.</p>
+    </header>
+
+    <div class="prose">
+      <h2 id="start">Your first plugin</h2>
+      <p>Create a folder with two files:</p>
+<pre>hello-plugin/
+  plugin.json
+  index.js</pre>
+      <p><code>plugin.json</code> names the plugin and its entry file:</p>
+<pre>{
+  <span class="s">"id"</span>: <span class="s">"me.hello"</span>,
+  <span class="s">"name"</span>: <span class="s">"Hello"</span>,
+  <span class="s">"version"</span>: <span class="s">"1.0.0"</span>,
+  <span class="s">"description"</span>: <span class="s">"Greets you and shows the Python version."</span>,
+  <span class="s">"main"</span>: <span class="s">"index.js"</span>
+}</pre>
+      <p><code>index.js</code> adds a command and a tool window:</p>
+<pre><span class="k">const</span> { h } = pytechie.lib
+
+pytechie.<span class="f">registerCommand</span>(<span class="s">'hello'</span>, <span class="s">'Hello: Greet'</span>, () =&gt;
+  pytechie.ui.<span class="f">notify</span>(<span class="s">'info'</span>, <span class="s">`Hi from ${pytechie.workspace.root()}`</span>))
+
+pytechie.<span class="f">registerToolWindow</span>({
+  id: <span class="s">'panel'</span>, title: <span class="s">'Hello'</span>, icon: <span class="s">'Hand'</span>, side: <span class="s">'right'</span>,
+  <span class="f">render</span>(el) {
+    el.<span class="f">append</span>(
+      <span class="f">h</span>(<span class="s">'div'</span>, { className: <span class="s">'panel-head'</span> }, <span class="f">h</span>(<span class="s">'span'</span>, { className: <span class="s">'title'</span> }, <span class="s">'Hello'</span>)),
+      <span class="f">h</span>(<span class="s">'button'</span>, { className: <span class="s">'btn'</span>, onClick: () =&gt; pytechie.console.<span class="f">run</span>(<span class="s">'import sys; sys.version'</span>) }, <span class="s">'Python version'</span>)
+    )
+  }
+})</pre>
+      <p>Install it from <strong>Settings → Plugins → Install from Disk…</strong>. PyTechie copies the folder to its plugins folder (<code>~/Library/Application Support/PyTechie/plugins/</code> on macOS, <code>%APPDATA%\PyTechie\plugins\</code> on Windows, <code>~/.config/PyTechie/plugins/</code> on Linux) and enables it. Run your command from Find Action (<span data-keys="Cmd+Shift+A"></span>): it is listed under the plugin's name.</p>
+      <div class="note tip"><i data-icon="tip"></i><p>The bundled plugins in the repository's <code>plugins/</code> folder are short, complete examples: start from the one closest to your idea.</p></div>
+
+      <h2 id="manifest">The manifest</h2>
+      <div class="table-wrap"><table><thead><tr><th>Field</th><th>Required</th><th>Meaning</th></tr></thead><tbody>
+        <tr><td><code>id</code></td><td><span class="pill req">required</span></td><td>A unique id such as <code>me.hello</code>. Command and tool window ids are prefixed with it.</td></tr>
+        <tr><td><code>name</code></td><td><span class="pill req">required</span></td><td>Shown in Settings → Plugins and as the category of its commands.</td></tr>
+        <tr><td><code>main</code></td><td><span class="pill req">required</span></td><td>The JavaScript file to run, relative to the folder.</td></tr>
+        <tr><td><code>version</code></td><td>optional</td><td>Your version string, available as <code>pytechie.version</code>.</td></tr>
+        <tr><td><code>description</code></td><td>optional</td><td>One line about what it does.</td></tr>
+        <tr><td><code>author</code></td><td>optional</td><td>Who made it.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="lifecycle">Lifecycle and storage</h2>
+      <p>The entry file runs once when the plugin is enabled (at startup or when you enable it in Settings). Everything you register through <code>pytechie</code> is removed automatically when the plugin is disabled or uninstalled; anything else you create yourself, such as timers or global listeners, you clean up in <code>onDispose</code>.</p>
+      <div class="table-wrap"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+        <tr><td><span class="sig">id</span>, <span class="sig">version</span></td><td>The manifest's id and version.</td></tr>
+        <tr><td><span class="sig">onDispose(fn)</span></td><td>Runs <code>fn</code> when the plugin is disabled or uninstalled.</td></tr>
+        <tr><td><span class="sig">storage.get(key, fallback)</span></td><td>Reads a value this plugin stored, or <code>fallback</code>.</td></tr>
+        <tr><td><span class="sig">storage.set(key, value)</span></td><td>Stores a JSON value for this plugin.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="api-commands">Commands</h2>
+      <div class="table-wrap"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+        <tr><td><span class="sig">registerCommand(id, title, run, keys?)</span></td><td>Adds an action to Find Action and the keymap. <code>keys</code> uses the form <code>"Cmd+Alt+H"</code>. Returns a function that removes it.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="api-ui">Tool windows, file viewers and UI</h2>
+      <div class="table-wrap"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+        <tr><td><span class="sig">registerToolWindow({ id, title, icon?, side?, render })</span></td><td>Adds a tool window. <code>icon</code> is a <a href="https://lucide.dev">Lucide</a> icon name; <code>side</code> is <code>left</code>, <code>right</code> (default) or <code>bottom</code>. <code>render(el)</code> builds the UI into <code>el</code> and may return a cleanup function.</td></tr>
+        <tr><td><span class="sig">showToolWindow(id)</span></td><td>Opens one of this plugin's tool windows.</td></tr>
+        <tr><td><span class="sig">registerFileViewer({ id, extensions, render })</span></td><td>Opens files with these extensions in your viewer instead of the editor: <code>render(el, { path, api })</code>. The Markdown viewer and the CSV viewer are built this way.</td></tr>
+        <tr><td><span class="sig">registerStatusBarItem({ id, text, tooltip?, onClick? })</span></td><td>Adds a status bar item; returns <code>{ update(text, tooltip?) }</code>.</td></tr>
+        <tr><td><span class="sig">registerTheme(theme)</span></td><td>Adds a UI and editor theme (see the Theme Pack plugin).</td></tr>
+        <tr><td><span class="sig">ui.notify(kind, title, body?)</span></td><td>A notification: <code>info</code>, <code>success</code>, <code>warning</code> or <code>error</code>.</td></tr>
+        <tr><td><span class="sig">ui.confirm(message, detail?)</span></td><td>Asks OK / Cancel; resolves to <code>true</code> on OK.</td></tr>
+        <tr><td><span class="sig">ui.openExternal(url)</span></td><td>Opens an http(s) link in the default browser.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="api-workspace">Workspace</h2>
+      <div class="table-wrap"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+        <tr><td><span class="sig">workspace.root()</span></td><td>The project folder, or <code>null</code>.</td></tr>
+        <tr><td><span class="sig">workspace.currentFile()</span></td><td>The file in the active editor tab.</td></tr>
+        <tr><td><span class="sig">workspace.currentText()</span></td><td>Its text, unsaved edits included.</td></tr>
+        <tr><td><span class="sig">workspace.textOf(path)</span></td><td>The text of any file open in an editor (unsaved edits included), or <code>null</code>.</td></tr>
+        <tr><td><span class="sig">workspace.selectedText()</span></td><td>The selection in the active editor.</td></tr>
+        <tr><td><span class="sig">workspace.openFile(path, line?)</span></td><td>Opens a file (in its viewer, if it has one).</td></tr>
+        <tr><td><span class="sig">workspace.openAsText(path, line?)</span></td><td>Opens a file in the editor, bypassing viewers.</td></tr>
+        <tr><td><span class="sig">workspace.readFile(path)</span> / <span class="sig">readBase64(path)</span></td><td>Reads a file as text or base64.</td></tr>
+        <tr><td><span class="sig">workspace.writeFile(path, content)</span></td><td>Writes a file.</td></tr>
+        <tr><td><span class="sig">workspace.listFiles()</span></td><td>The project's files.</td></tr>
+        <tr><td><span class="sig">workspace.scratchDir()</span></td><td>The Scratches folder, for files the user can open from the Project view.</td></tr>
+        <tr><td><span class="sig">workspace.insertText(text)</span></td><td>Inserts or replaces at the caret of the active editor.</td></tr>
+        <tr><td><span class="sig">workspace.onDidSave(cb)</span></td><td><code>cb(path, content)</code> after each save.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="api-python">Python, console and terminal</h2>
+      <div class="table-wrap"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+        <tr><td><span class="sig">python.interpreter()</span></td><td>The project interpreter's path.</td></tr>
+        <tr><td><span class="sig">python.install(packages)</span></td><td>Installs packages into it.</td></tr>
+        <tr><td><span class="sig">python.run(code, args?, input?)</span></td><td>Runs <code>python -c code</code> → <code>{ code, stdout, stderr }</code>.</td></tr>
+        <tr><td><span class="sig">console.run(code)</span></td><td>Executes code in the Python Console.</td></tr>
+        <tr><td><span class="sig">terminal.run(command)</span></td><td>Runs a command in the integrated terminal.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="api-process">Processes, HTTP and AI</h2>
+      <div class="table-wrap"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+        <tr><td><span class="sig">exec(cmd, args, opts?)</span></td><td>Runs a process to completion → <code>{ code, stdout, stderr }</code>. <code>opts</code>: <code>cwd</code>, <code>input</code>, <code>timeout</code>.</td></tr>
+        <tr><td><span class="sig">process.spawn(cmd, args, opts?)</span></td><td>A long-running process → <code>{ onOutput(cb), onExit(cb), kill() }</code>; killed when the plugin is disabled.</td></tr>
+        <tr><td><span class="sig">http(url, { method, headers, body })</span></td><td>An HTTP request from the main process (no CORS) → <code>{ status, statusText, headers, body, time }</code>.</td></tr>
+        <tr><td><span class="sig">ai.ask(prompt)</span></td><td>Sends a prompt to the AI Assistant.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="api-lib">Helpers</h2>
+      <div class="table-wrap"><table><thead><tr><th>Member</th><th>What it does</th></tr></thead><tbody>
+        <tr><td><span class="sig">lib.h(tag, attrs, ...children)</span></td><td>A safe DOM builder: strings become text nodes, <code>onClick</code> and friends become listeners.</td></tr>
+        <tr><td><span class="sig">lib.marked(markdown)</span></td><td>Renders Markdown to sanitized HTML.</td></tr>
+        <tr><td><span class="sig">lib.sanitize(html)</span></td><td>Sanitizes HTML (DOMPurify).</td></tr>
+        <tr><td><span class="sig">lib.renderDiagrams(el)</span></td><td>Draws the <code>```mermaid</code> blocks inside <code>el</code> as diagrams.</td></tr>
+        <tr><td><span class="sig">lib.basename(path)</span></td><td>The file name of a path.</td></tr>
+      </tbody></table></div>
+
+      <h2 id="styling">Styling</h2>
+      <p>Use the IDE's own classes and your UI follows the active theme: <code>btn</code>, <code>btn primary</code>, <code>input</code>, <code>panel-head</code>, <code>panel-body</code>, <code>list-row</code>, <code>datagrid</code>, <code>badge</code>, <code>empty</code>, <code>faint</code>.</p>
+
+      <h2 id="viewer-example">Example: a file viewer</h2>
+      <p>A viewer takes over files with its extensions. This one shows <code>.log</code> files with errors first and an <strong>Open as Text</strong> button:</p>
+<pre><span class="k">const</span> { h, basename } = pytechie.lib
+
+pytechie.<span class="f">registerFileViewer</span>({
+  id: <span class="s">'log'</span>,
+  extensions: [<span class="s">'log'</span>],
+  <span class="k">async</span> <span class="f">render</span>(el, { path }) {
+    <span class="k">const</span> lines = (<span class="k">await</span> pytechie.workspace.<span class="f">readFile</span>(path)).<span class="f">split</span>(<span class="s">'\n'</span>)
+    <span class="k">const</span> errors = lines.<span class="f">filter</span>((l) =&gt; <span class="s">/error/i</span>.<span class="f">test</span>(l))
+    el.<span class="f">append</span>(
+      <span class="f">h</span>(<span class="s">'div'</span>, { className: <span class="s">'panel-head'</span> }, <span class="f">h</span>(<span class="s">'span'</span>, { className: <span class="s">'title'</span> }, basename(path)),
+        <span class="f">h</span>(<span class="s">'button'</span>, { className: <span class="s">'btn'</span>, onClick: () =&gt; pytechie.workspace.<span class="f">openAsText</span>(path) }, <span class="s">'Open as Text'</span>)),
+      <span class="f">h</span>(<span class="s">'pre'</span>, { className: <span class="s">'panel-body'</span> }, [...errors, <span class="s">'—'</span>, ...lines].<span class="f">join</span>(<span class="s">'\n'</span>))
+    )
+  }
+})</pre>
+
+      <h2 id="bundled">Bundled plugins</h2>
+      <p>These ship with PyTechie and can be disabled, but not uninstalled, in Settings → Plugins.</p>
+      <div class="table-wrap"><table><thead><tr><th>Plugin</th><th>What it does</th><th>Source</th></tr></thead><tbody id="plugin-rows"></tbody></table></div>
+
+      <h2 id="security">Trust and safety</h2>
+      <div class="note warn"><i data-icon="warn"></i><p>Plugins are trusted local code, like editor extensions: they can read and write files, run processes and make network requests. Install only plugins you trust, and read the source of one you did not write.</p></div>
+    </div>
+  </main>
+</div>
+
+<footer class="footer"><div class="footer-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie</a>
+  <span class="credit">Developed and crafted by <b>Rajkumar Jayakumar</b> · © 2026 <a href="https://rajutechie.com">rajutechie.com</a></span>
+  <nav aria-label="Footer"><a href="index.html">Download PyTechie</a><a href="tutorial.html">Tutorial</a><a href="build.html">Build</a><a href="features.html">Features</a><a href="shortcuts.html">Shortcuts</a></nav>
+</div></footer>
+<script src="assets/modules.js"></script>
+<script src="assets/reference.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

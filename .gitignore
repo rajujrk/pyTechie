@@ -1,0 +1,22 @@
+node_modules/
+out/
+dist/
+dist-phase2/
+.DS_Store
+__pycache__/
+*.pyc
+e2e/screenshots/
+.impeccable/
+.claude-flow/
+.swarm/
+.remember/
+brag-output/
+brag-output-*/
+
+
+
+# installers published by `npm run downloads` (too large for git; upload them with the site)
+web/mac/*.dmg
+web/windows/*.exe
+web/linux/*.AppImage
+web/linux/*.deb

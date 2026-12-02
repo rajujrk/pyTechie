@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.timetracking",
+  "name": "Time Tracking",
+  "version": "1.0.0",
+  "description": "Records active coding time per project, day and file; shows today's total in the status bar.",
+  "author": "PyTechie",
+  "main": "index.js"
+}

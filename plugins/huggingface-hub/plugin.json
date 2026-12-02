@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.hfhub",
+  "name": "Hugging Face Hub",
+  "version": "1.0.0",
+  "description": "Search models and datasets on the Hugging Face Hub and insert ready-to-run loading code.",
+  "author": "PyTechie",
+  "main": "index.js"
+}

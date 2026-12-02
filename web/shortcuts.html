@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortcuts · PyTechie Docs</title>
+<meta name="description" content="Every PyTechie command and its default keyboard shortcut, searchable and filterable by category.">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="shortcuts">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie <small>Docs</small><span class="ver">v<span data-count="version">1.0.0</span></span></a>
+  <nav class="nav" aria-label="Primary"><a href="tutorial.html" data-page="tutorial">Tutorial</a><a href="build.html" data-page="build">Build</a><a href="features.html" data-page="features">Features</a><a href="plugins.html" data-page="plugins">Plugin API</a><a href="mcp.html" data-page="mcp">MCP server</a><a href="shortcuts.html" data-page="shortcuts">Shortcuts</a><a href="settings.html" data-page="settings">Settings</a></nav>
+  <button class="search-btn" type="button" aria-label="Search the docs (press Shift twice)"><i data-icon="search"></i><span>Search the docs</span><span class="keys"><kbd>⇧</kbd><kbd>⇧</kbd></span></button>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><i data-icon="menu"></i></button>
+</div></header>
+
+<main id="main" class="page">
+  <div class="content" style="padding-top: 40px">
+    <header>
+      <h1>Keyboard shortcuts</h1>
+      <p>All <span data-count="commands">159</span> PyTechie commands with their default shortcuts on macOS or on Windows and Linux. Commands without one run from Find Action; change any shortcut in <a href="settings.html#pages">Settings → Keymap</a>.</p>
+    </header>
+    <div class="chips" id="shortcut-os" role="group" aria-label="Show the keys for">
+      <button class="chip" type="button" data-os="mac" aria-pressed="true">macOS</button>
+      <button class="chip" type="button" data-os="other" aria-pressed="false">Windows and Linux</button>
+    </div>
+    <div class="filterbar">
+      <label class="field"><i data-icon="search"></i><span class="sr-only">Filter commands</span><input id="shortcut-filter" type="search" placeholder="Filter by name, category or key, e.g. “debug” or “F8”" autocomplete="off" spellcheck="false"></label>
+      <label class="chip" style="display: inline-flex; align-items: center; gap: 8px; height: 44px"><input id="shortcut-only" type="checkbox" style="accent-color: var(--teal)"> Only with a shortcut</label>
+    </div>
+    <div class="chips" id="shortcut-cats" role="group" aria-label="Filter by category"></div>
+    <p class="count-line" id="shortcut-count" aria-live="polite"></p>
+    <div class="table-wrap"><table><thead><tr><th style="width: 38%">Command</th><th>Shortcut</th><th>Category</th><th>Command id</th></tr></thead><tbody id="shortcut-rows"></tbody></table></div>
+    <div class="note" data-legend="mac"><i data-icon="info"></i><p><kbd>⌘</kbd> Command · <kbd>⌥</kbd> Option · <kbd>⌃</kbd> Control · <kbd>⇧</kbd> Shift · <kbd>⏎</kbd> Return. <kbd>⇧</kbd><kbd>⇧</kbd> means pressing Shift twice.</p></div>
+    <div class="note" data-legend="other" hidden><i data-icon="info"></i><p>On Windows and Linux every <kbd>⌘</kbd> shortcut uses <kbd>Ctrl</kbd>, and a few follow the usual keys of Python IDEs there (<a href="build.html#differences">the list</a>). <kbd>Shift</kbd><kbd>Shift</kbd> means pressing Shift twice.</p></div>
+  </div>
+</main>
+
+<footer class="footer"><div class="footer-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie</a>
+  <span class="credit">Developed and crafted by <b>Rajkumar Jayakumar</b> · © 2026 <a href="https://rajutechie.com">rajutechie.com</a></span>
+  <nav aria-label="Footer"><a href="index.html">Download PyTechie</a><a href="tutorial.html">Tutorial</a><a href="build.html">Build</a><a href="features.html">Features</a><a href="shortcuts.html">Shortcuts</a></nav>
+</div></footer>
+<script src="assets/modules.js"></script>
+<script src="assets/reference.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

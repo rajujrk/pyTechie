@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.profiler",
+  "name": "Profiler",
+  "version": "1.0.0",
+  "description": "Profiles a Python script with cProfile and shows the hottest functions by total and own time.",
+  "author": "PyTechie",
+  "main": "index.js"
+}

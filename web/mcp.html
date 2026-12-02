@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP server · PyTechie Docs</title>
+<meta name="description" content="PyTechie's MCP server lets AI agents such as Claude Code work with the open project: turn it on, connect a client, the security model and every tool.">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="mcp">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie <small>Docs</small><span class="ver">v<span data-count="version">1.0.0</span></span></a>
+  <nav class="nav" aria-label="Primary"><a href="tutorial.html" data-page="tutorial">Tutorial</a><a href="build.html" data-page="build">Build</a><a href="features.html" data-page="features">Features</a><a href="plugins.html" data-page="plugins">Plugin API</a><a href="mcp.html" data-page="mcp">MCP server</a><a href="shortcuts.html" data-page="shortcuts">Shortcuts</a><a href="settings.html" data-page="settings">Settings</a></nav>
+  <button class="search-btn" type="button" aria-label="Search the docs (press Shift twice)"><i data-icon="search"></i><span>Search the docs</span><span class="keys"><kbd>⇧</kbd><kbd>⇧</kbd></span></button>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><i data-icon="menu"></i></button>
+</div></header>
+
+<div class="doc two">
+  <aside class="sidebar" aria-label="MCP server sections">
+    <button class="sidebar-toggle" type="button" aria-expanded="false">MCP server <i data-icon="chevron"></i></button>
+    <nav>
+      <h2>MCP server</h2>
+      <a href="#what" data-spy="what">What it does</a>
+      <a href="#enable" data-spy="enable">Turn it on</a>
+      <a href="#connect" data-spy="connect">Connect Claude Code</a>
+      <a href="#other" data-spy="other">Other clients</a>
+      <a href="#security" data-spy="security">Security</a>
+      <a href="#protocol" data-spy="protocol">Protocol</a>
+      <a href="#tools" data-spy="tools">Tools</a>
+    </nav>
+  </aside>
+
+  <main id="main" class="content">
+    <header>
+      <h1>MCP server</h1>
+      <p>PyTechie can run a <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server so AI agents such as Claude Code work with the project you have open: they read files as you are editing them, see the problems, search, run your run configurations and open files for you. It is off until you turn it on, and it only listens on this Mac.</p>
+    </header>
+
+    <div class="prose">
+      <h2 id="what">What it does</h2>
+      <p>The server exposes <span data-count="mcp">10</span> tools. Each call is answered by the PyTechie window that has the project open, so an agent sees exactly what you see, unsaved edits included. With several windows open, a tool takes an optional <code>project</code> folder; without it, the focused window answers.</p>
+
+      <h2 id="enable">Turn it on</h2>
+      <ol>
+        <li>Open <strong>Settings</strong> (<span data-keys="Cmd+,"></span>) → <strong>AI Assistant</strong>.</li>
+        <li>Under <strong>MCP server</strong>, tick <strong>Run the MCP server</strong>. Leave the port empty to use any free port, or type a fixed one.</li>
+        <li>The server's address appears, for example <code>http://127.0.0.1:52817/mcp</code>. It starts again by itself the next time you open PyTechie.</li>
+      </ol>
+
+      <h2 id="connect">Connect Claude Code</h2>
+      <p>Click <strong>Copy “claude mcp add” command</strong> and run it in a terminal. It contains the address and your token:</p>
+<pre><span class="p">$ </span>claude mcp add --transport http pytechie http://127.0.0.1:<span class="s">PORT</span>/mcp \
+    --header <span class="s">"Authorization: Bearer YOUR-TOKEN"</span></pre>
+      <p>Then ask Claude Code about your project, for example <em>“What problems does PyTechie report in api.py?”</em> or <em>“Run the tests configuration and fix what fails.”</em></p>
+      <div class="note"><i data-icon="info"></i><p><strong>New Token</strong> replaces the token at once. Clients that used the old one need the new command.</p></div>
+
+      <h2 id="other">Other clients</h2>
+      <p>Any MCP client that speaks the Streamable HTTP transport works. Point it at the address, send <code>Authorization: Bearer &lt;token&gt;</code> with every request, and POST one JSON-RPC message per request; responses are plain JSON.</p>
+
+      <h2 id="security">Security</h2>
+      <ul>
+        <li><strong>Local only.</strong> The server listens on <code>127.0.0.1</code>, never on your network.</li>
+        <li><strong>Token required.</strong> Every request needs the bearer token. It is kept in PyTechie's encrypted secrets store and compared in constant time.</li>
+        <li><strong>No browser pages.</strong> Requests with an <code>Origin</code> header, or for a host other than <code>127.0.0.1</code> / <code>localhost</code>, are refused, so a web page cannot reach it (DNS rebinding).</li>
+        <li><strong>Files stay in the project.</strong> Paths are resolved inside the project folder, symbolic links included, so a link that leads outside the project is refused.</li>
+        <li><strong>Runs only your configurations.</strong> <code>run_configuration</code> runs configurations you created, by name; it cannot run arbitrary commands.</li>
+      </ul>
+      <div class="note warn"><i data-icon="warn"></i><p>An agent with the token can read your project and run its run configurations. Turn the server on when you use an agent, and off when you do not.</p></div>
+
+      <h2 id="protocol">Protocol</h2>
+      <p>Supported protocol versions: <span id="mcp-versions"><code>2025-06-18</code></span>. A session starts with <code>initialize</code>, then <code>tools/list</code> and <code>tools/call</code>:</p>
+<pre><span class="p">$ </span>curl -s http://127.0.0.1:<span class="s">PORT</span>/mcp \
+    -H <span class="s">"Authorization: Bearer YOUR-TOKEN"</span> -H <span class="s">"Content-Type: application/json"</span> \
+    -d <span class="s">'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"find_in_files","arguments":{"query":"def main","include":"*.py"}}}'</span></pre>
+      <p>The answer carries the result as text content; a failed tool call returns <code>isError: true</code> with the reason.</p>
+
+      <h2 id="tools">Tools</h2>
+      <div id="mcp-tools"><noscript><p class="empty">The tool list is drawn with JavaScript from <code>assets/reference.js</code>.</p></noscript></div>
+    </div>
+  </main>
+</div>
+
+<footer class="footer"><div class="footer-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie</a>
+  <span class="credit">Developed and crafted by <b>Rajkumar Jayakumar</b> · © 2026 <a href="https://rajutechie.com">rajutechie.com</a></span>
+  <nav aria-label="Footer"><a href="index.html">Download PyTechie</a><a href="tutorial.html">Tutorial</a><a href="build.html">Build</a><a href="features.html">Features</a><a href="shortcuts.html">Shortcuts</a></nav>
+</div></footer>
+<script src="assets/modules.js"></script>
+<script src="assets/reference.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

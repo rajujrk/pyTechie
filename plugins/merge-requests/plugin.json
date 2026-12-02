@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.mergerequests",
+  "name": "Merge Requests",
+  "version": "1.0.0",
+  "description": "Lists, reviews, comments on, approves, merges and checks out GitLab merge requests for the project (uses the GitLab CLI, glab).",
+  "author": "PyTechie",
+  "main": "index.js"
+}

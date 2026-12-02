@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial · PyTechie Docs</title>
+<meta name="description" content="The first trail: build PyTechie from source, open a project, write, run, debug, test and commit, in seven steps.">
+<meta name="theme-color" content="#0e1014">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="tutorial">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie <small>Docs</small><span class="ver">v<span data-count="version">1.0.0</span></span></a>
+  <nav class="nav" aria-label="Primary"><a href="tutorial.html" data-page="tutorial">Tutorial</a><a href="build.html" data-page="build">Build</a><a href="features.html" data-page="features">Features</a><a href="plugins.html" data-page="plugins">Plugin API</a><a href="mcp.html" data-page="mcp">MCP server</a><a href="shortcuts.html" data-page="shortcuts">Shortcuts</a><a href="settings.html" data-page="settings">Settings</a></nav>
+  <button class="search-btn" type="button" aria-label="Search the docs (press Shift twice)"><i data-icon="search"></i><span>Search the docs</span><span class="keys"><kbd>⇧</kbd><kbd>⇧</kbd></span></button>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><i data-icon="menu"></i></button>
+</div></header>
+
+<div class="doc">
+  <aside class="sidebar" aria-label="Tutorial steps">
+    <button class="sidebar-toggle" type="button" aria-expanded="false">Tutorial steps <i data-icon="chevron"></i></button>
+    <nav>
+      <div class="progress" aria-live="polite"><div class="progress-bar"><i></i></div><p>0 of 7 steps done</p></div>
+      <h2>The first trail</h2>
+      <a href="#build" data-spy="build" data-step="build"><span class="n">01</span>Build from source</a>
+      <a href="#project" data-spy="project" data-step="project"><span class="n">02</span>Open a project</a>
+      <a href="#write" data-spy="write" data-step="write"><span class="n">03</span>Write code</a>
+      <a href="#run" data-spy="run" data-step="run"><span class="n">04</span>Run and give input</a>
+      <a href="#debug" data-spy="debug" data-step="debug"><span class="n">05</span>Debug</a>
+      <a href="#test" data-spy="test" data-step="test"><span class="n">06</span>Test and coverage</a>
+      <a href="#commit" data-spy="commit" data-step="commit"><span class="n">07</span>Commit and push</a>
+      <h2>Next</h2>
+      <a href="features.html"><span class="n">·</span>All features</a>
+      <a href="shortcuts.html"><span class="n">·</span>Keyboard shortcuts</a>
+    </nav>
+  </aside>
+
+  <main id="main" class="content">
+    <header>
+      <h1>The first trail</h1>
+      <p>Seven steps from building PyTechie to pushing your first commit. Each step names the shortcut, shows the real screen, and ends with a check so you know it worked. Mark steps done as you go; your progress stays in this browser.</p>
+    </header>
+
+    <div class="prose">
+      <section class="step" id="build" aria-labelledby="build-t">
+        <div class="step-head"><span class="step-num" aria-hidden="true">01</span><div><h2 id="build-t">Install PyTechie</h2><p>Download it for your system, or build it from source.</p></div></div>
+        <p>PyTechie runs on Windows, macOS and Linux and is free. <a href="index.html#download">Download the installer for your system</a>: the Setup program for Windows, the disk image for macOS (Apple silicon), the AppImage or .deb package for Linux. The <a href="index.html#install">install steps</a> cover the first launch of an unsigned app. You also need Python 3.9 or newer for your own projects.</p>
+        <p>Prefer to build it yourself? You need <a href="https://nodejs.org/">Node.js</a> 22 with npm and, on macOS and Linux, a C++ compiler (Xcode Command Line Tools, or <code>build-essential</code>). In the folder with the PyTechie source code:</p>
+<pre><span class="p">$ </span>npm install          <span class="c"># dependencies, and node-pty set up for Electron</span>
+<span class="p">$ </span>npm run dist         <span class="c"># installers for the system you are on → dist/</span></pre>
+        <p><a href="build.html">Build for macOS, Windows and Linux</a> has each system's prerequisites and files, and how to build all of them with GitHub Actions. Working on PyTechie itself? <code>npm run dev</code> starts it with hot reload.</p>
+        <p>On first launch PyTechie creates a private tools environment, <code>tools-venv</code>, with jedi, Ruff and debugpy, in its settings folder (<a href="build.html#differences">where that is on each system</a>). The status bar shows <em>Installing PyTechie tools…</em> until it is ready. Your project interpreters are never modified unless you install packages into them.</p>
+        <figure class="shot"><button type="button" data-shot="15-welcome" data-title="The Welcome screen"><img src="assets/shots/15-welcome.webp" alt="PyTechie's Welcome screen with recent projects and the New Project, Open and Clone Repository buttons" loading="lazy" width="1500" height="940"></button><figcaption>The Welcome screen: recent projects, New Project, Open and Clone Repository.</figcaption></figure>
+        <div class="note tip"><i data-icon="check"></i><p><strong>It worked when</strong> the Welcome screen opens and the tools message in the status bar is gone.</p></div>
+        <button class="done-toggle" type="button" data-step-toggle="build" aria-pressed="false"><span class="box"><i data-icon="check"></i></span><span class="label">Mark this step done</span></button>
+      </section>
+
+      <section class="step" id="project" aria-labelledby="project-t">
+        <div class="step-head"><span class="step-num" aria-hidden="true">02</span><div><h2 id="project-t">Open or create a project</h2><p>A project is a folder; PyTechie keeps its setup next to your code.</p></div></div>
+        <p>On the Welcome screen choose <strong>Open</strong> (<span data-keys="Cmd+O"></span>) to open an existing folder, <strong>Clone Repository</strong> to start from Git, or <strong>New Project</strong> to start from a template:</p>
+        <ul>
+          <li><strong>Templates:</strong> Pure Python, Data Science, Machine Learning, Deep Learning (PyTorch), TensorFlow / Keras, Hugging Face, LLM App (Claude), FastAPI, Flask, Django and Streamlit.</li>
+          <li><strong>Environment:</strong> a new venv, uv or conda environment, an existing interpreter, or none.</li>
+          <li><strong>Options:</strong> install the template's packages and create a Git repository.</li>
+        </ul>
+        <figure class="shot"><button type="button" data-shot="16-new-project" data-title="New Project"><img src="assets/shots/16-new-project.webp" alt="The New Project dialog with project templates, location, environment and options" loading="lazy" width="1500" height="940"></button><figcaption>New Project: pick a template, where it goes and which environment it gets.</figcaption></figure>
+        <p>Each project keeps its shared setup in <code>&lt;folder name&gt;.pml</code> (YAML) at its root: the interpreter, run configurations, source and test folders, breakpoints, bookmarks and data sources. Commit it to share the setup with your team. Personal state, such as open tabs, saved contexts and tasks, stays in <code>.pytechie/workspace.json</code>. <a href="settings.html#pml">More about the .pml file</a>.</p>
+        <p>The interpreter is shown in the status bar; click it to switch or create an environment.</p>
+        <figure class="shot"><button type="button" data-shot="01-ide" data-title="The IDE"><img src="assets/shots/01-ide.webp" alt="The PyTechie window with the project tree, editor, tool windows and status bar" loading="lazy" width="1500" height="940"></button><figcaption>The IDE: Project view (<span data-keys="Cmd+1"></span>), the editor, tool windows on the sides and the status bar.</figcaption></figure>
+        <div class="note tip"><i data-icon="check"></i><p><strong>It worked when</strong> your files show in the Project view and the status bar names a Python interpreter.</p></div>
+        <button class="done-toggle" type="button" data-step-toggle="project" aria-pressed="false"><span class="box"><i data-icon="check"></i></span><span class="label">Mark this step done</span></button>
+      </section>
+
+      <section class="step" id="write" aria-labelledby="write-t">
+        <div class="step-head"><span class="step-num" aria-hidden="true">03</span><div><h2 id="write-t">Write code</h2><p>Completion that imports for you, navigation, and refactorings that reach every file.</p></div></div>
+        <h3 id="write-complete">Complete and auto-import</h3>
+        <p>Open a Python file and type <code>OrderedD</code>. The suggestion list offers <strong>OrderedDict</strong> <em>from collections</em>; press <span data-keys="Enter"></span> and the import is added at the top of the file. Press <span data-keys="Ctrl+Space"></span> to ask for suggestions again.</p>
+<pre><span class="k">from</span> collections <span class="k">import</span> OrderedDict   <span class="c"># added by the completion</span>
+
+totals = OrderedDict()</pre>
+        <figure class="shot"><button type="button" data-shot="60-code-completion" data-title="Code completion"><img src="assets/shots/60-code-completion.webp" alt="Code completion in the editor" loading="lazy" width="1500" height="940"></button><figcaption>Completion with auto-import, override methods after <code>def</code>, and Complete Current Statement.</figcaption></figure>
+        <h3 id="write-navigate">Find your way</h3>
+        <div class="table-wrap"><table><thead><tr><th>To</th><th>Press</th></tr></thead><tbody>
+          <tr><td>Search files, symbols and actions</td><td><span data-keys="Shift+Shift"></span></td></tr>
+          <tr><td>Go to the declaration of the name at the caret</td><td><span data-keys="Cmd+B"></span></td></tr>
+          <tr><td>Find usages</td><td><span data-keys="Alt+F7"></span></td></tr>
+          <tr><td>Recent files</td><td><span data-keys="Cmd+E"></span></td></tr>
+          <tr><td>Run any command by name</td><td><span data-keys="Cmd+Shift+A"></span></td></tr>
+        </tbody></table></div>
+        <h3 id="write-refactor">Change code safely</h3>
+        <p>Rename with <span data-keys="Shift+F6"></span>, or press <span data-keys="Ctrl+T"></span> (Refactor This) to see every refactoring that applies at the caret: extract variable or method, inline, move, change signature. <span data-keys="Alt+Enter"></span> shows context actions and quick fixes, such as converting to an f-string or installing a missing package.</p>
+        <p>Ruff marks problems as you type. Reformat with <span data-keys="Cmd+Alt+L"></span> and optimize imports with <span data-keys="Ctrl+Alt+O"></span>. Files save themselves a second after you stop typing; <span data-keys="Cmd+S"></span> also runs formatting on save if you turned it on.</p>
+        <div class="note tip"><i data-icon="check"></i><p><strong>It worked when</strong> the import line appears by itself and <span data-keys="Cmd+B"></span> jumps to where a name is defined.</p></div>
+        <button class="done-toggle" type="button" data-step-toggle="write" aria-pressed="false"><span class="box"><i data-icon="check"></i></span><span class="label">Mark this step done</span></button>
+      </section>
+
+      <section class="step" id="run" aria-labelledby="run-t">
+        <div class="step-head"><span class="step-num" aria-hidden="true">04</span><div><h2 id="run-t">Run and give input</h2><p>Run the current file, or a configuration with its own arguments and environment.</p></div></div>
+        <p>Press <span data-keys="Ctrl+Shift+R"></span> to run the file you are editing. For anything you run again, pick a run configuration from the toolbar and press <span data-keys="Ctrl+R"></span>. Configurations can be a script, a module, pytest or a shell command, each with arguments, environment variables, a <code>.env</code> file, a working directory and its own interpreter. Stop with <span data-keys="Cmd+F2"></span>.</p>
+        <h3 id="run-input">Answer the program in the Run console</h3>
+        <p>When your program asks for input, click anywhere in the Run console and type right after its prompt; <span data-keys="Enter"></span> sends the line. Streamlit's first run, for example, asks for an email address (leave it empty to skip).</p>
+<pre><span class="k">email</span> = input(<span class="s">"Email: "</span>)
+print(<span class="s">"Hello"</span>, email)</pre>
+        <figure class="shot"><button type="button" data-shot="76-run-input" data-title="Typing input in the Run console"><img src="assets/shots/76-run-input.webp" alt="The Run console with the prompt Email: followed by typed input" loading="lazy" width="1500" height="940"></button><figcaption>The input goes right after the prompt, like in a terminal.</figcaption></figure>
+        <p>Tracebacks in the console are links to the line. Plots from <code>plt.show()</code> appear in SciView.</p>
+        <div class="note tip"><i data-icon="check"></i><p><strong>It worked when</strong> the console ends with <em>Process finished with exit code 0</em>.</p></div>
+        <button class="done-toggle" type="button" data-step-toggle="run" aria-pressed="false"><span class="box"><i data-icon="check"></i></span><span class="label">Mark this step done</span></button>
+      </section>
+
+      <section class="step" id="debug" aria-labelledby="debug-t">
+        <div class="step-head"><span class="step-num" aria-hidden="true">05</span><div><h2 id="debug-t">Debug</h2><p>Stop where something goes wrong and look around.</p></div></div>
+        <p>Click the gutter next to a line (or press <span data-keys="Cmd+F8"></span>) to set a breakpoint, then start with <span data-keys="Ctrl+Shift+D"></span> for the current file or <span data-keys="Ctrl+D"></span> for the selected configuration. Variable values appear inline next to the code and in the Debug window.</p>
+        <div class="table-wrap"><table><thead><tr><th>While paused</th><th>Press</th></tr></thead><tbody>
+          <tr><td>Step over</td><td><span data-keys="F8"></span></td></tr>
+          <tr><td>Step into · smart step into</td><td><span data-keys="F7"></span> <span data-keys="Shift+F7"></span></td></tr>
+          <tr><td>Step out</td><td><span data-keys="Shift+F8"></span></td></tr>
+          <tr><td>Run to cursor</td><td><span data-keys="Alt+F9"></span></td></tr>
+          <tr><td>Resume</td><td><span data-keys="Cmd+Alt+R"></span></td></tr>
+          <tr><td>All breakpoints</td><td><span data-keys="Cmd+Shift+F8"></span></td></tr>
+        </tbody></table></div>
+        <p>Right-click a breakpoint to add a condition, a hit count or a log message, or to make it wait for another breakpoint first.</p>
+        <figure class="shot"><button type="button" data-shot="05-debug 28-debug-inline 29-debug-breakpoints" data-title="The debugger"><img src="assets/shots/28-debug-inline.webp" alt="The debugger paused with inline variable values" loading="lazy" width="1500" height="940"></button><figcaption>Paused on a breakpoint with inline values. Click for more debugger screens.</figcaption></figure>
+        <div class="note tip"><i data-icon="check"></i><p><strong>It worked when</strong> the line with the breakpoint is highlighted and variables show their values.</p></div>
+        <button class="done-toggle" type="button" data-step-toggle="debug" aria-pressed="false"><span class="box"><i data-icon="check"></i></span><span class="label">Mark this step done</span></button>
+      </section>
+
+      <section class="step" id="test" aria-labelledby="test-t">
+        <div class="step-head"><span class="step-num" aria-hidden="true">06</span><div><h2 id="test-t">Test and coverage</h2><p>Run pytest from the gutter and see what your tests reach.</p></div></div>
+        <p>Every test function gets a run icon in the gutter; a test file or folder runs from the Project view. Results land in a tree with filters for passed, failed and skipped tests, durations, and <strong>Rerun failed tests first</strong>.</p>
+        <figure class="shot"><button type="button" data-shot="04-tests" data-title="Test results"><img src="assets/shots/04-tests.webp" alt="The pytest result tree in the Run window" loading="lazy" width="1500" height="940"></button><figcaption>The test tree with a failure and its traceback.</figcaption></figure>
+        <p>Choose <strong>Run with Coverage</strong> for any configuration, test file or script. The Coverage window lists each file's percentage, and covered and missed lines are marked in the editor gutter.</p>
+        <figure class="shot"><button type="button" data-shot="21-coverage" data-title="Coverage"><img src="assets/shots/21-coverage.webp" alt="The Coverage window and gutter marks" loading="lazy" width="1500" height="940"></button><figcaption>Coverage per file, with missed lines marked.</figcaption></figure>
+        <div class="note tip"><i data-icon="check"></i><p><strong>It worked when</strong> the test tree shows your tests and the Coverage window shows a percentage.</p></div>
+        <button class="done-toggle" type="button" data-step-toggle="test" aria-pressed="false"><span class="box"><i data-icon="check"></i></span><span class="label">Mark this step done</span></button>
+      </section>
+
+      <section class="step" id="commit" aria-labelledby="commit-t">
+        <div class="step-head"><span class="step-num" aria-hidden="true">07</span><div><h2 id="commit-t">Commit and push</h2><p>Review your changes, commit them and share them.</p></div></div>
+        <p>Open the Commit window with <span data-keys="Cmd+0"></span> or press <span data-keys="Cmd+K"></span>. Tick the files to include, write a message (or let the AI Assistant draft one), then choose <strong>Commit</strong> or <strong>Commit and Push</strong>. Push later with <span data-keys="Cmd+Shift+K"></span>; pull with <span data-keys="Cmd+T"></span>.</p>
+        <figure class="shot"><button type="button" data-shot="11-commit" data-title="Commit"><img src="assets/shots/11-commit.webp" alt="The Commit window with changed files and a message" loading="lazy" width="1500" height="940"></button><figcaption>The Commit window: changed files, changelists and the message.</figcaption></figure>
+        <p>The Git log (<span data-keys="Cmd+9"></span>) shows the commit graph with filters. Its branches panel checks out, merges, rebases, compares, updates and pushes branches; <strong>Update</strong> brings a branch up to date with its upstream.</p>
+        <figure class="shot"><button type="button" data-shot="26-git-log" data-title="Git log"><img src="assets/shots/26-git-log.webp" alt="The Git log with the commit graph and branches panel" loading="lazy" width="1500" height="940"></button><figcaption>The Git log with branches, graph, changes and details.</figcaption></figure>
+        <div class="note tip"><i data-icon="check"></i><p><strong>It worked when</strong> your commit is at the top of the Git log. That is the trail done.</p></div>
+        <button class="done-toggle" type="button" data-step-toggle="commit" aria-pressed="false"><span class="box"><i data-icon="check"></i></span><span class="label">Mark this step done</span></button>
+        <hr>
+        <h2 id="next">Where to go next</h2>
+        <ul>
+          <li><a href="docs.html#atlas-title">The atlas</a>: all <span data-count="modules">49</span> modules with screenshots, from notebooks to Django.</li>
+          <li><a href="shortcuts.html">Keyboard shortcuts</a>: every command, searchable.</li>
+          <li><a href="plugins.html">Plugin API</a> and the <a href="mcp.html">MCP server</a>, to extend PyTechie or let an AI agent work with it.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+
+<footer class="footer"><div class="footer-in">
+  <a class="brand" href="docs.html"><span class="brand-mark" aria-hidden="true">Pt</span>PyTechie</a>
+  <span class="credit">Developed and crafted by <b>Rajkumar Jayakumar</b> · © 2026 <a href="https://rajutechie.com">rajutechie.com</a></span>
+  <nav aria-label="Footer"><a href="index.html">Download PyTechie</a><a href="tutorial.html">Tutorial</a><a href="build.html">Build</a><a href="features.html">Features</a><a href="shortcuts.html">Shortcuts</a></nav>
+</div></footer>
+<script src="assets/modules.js"></script>
+<script src="assets/reference.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

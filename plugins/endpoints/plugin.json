@@ -1,0 +1,8 @@
+{
+  "id": "pytechie.endpoints",
+  "name": "Endpoints",
+  "version": "1.0.0",
+  "description": "Lists the HTTP routes of FastAPI, Starlette, Flask and Django projects, jumps to handlers and sends test requests.",
+  "author": "PyTechie",
+  "main": "index.js"
+}
